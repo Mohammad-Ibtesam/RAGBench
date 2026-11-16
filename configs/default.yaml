@@ -1,0 +1,49 @@
+# Default Configuration for Standard RAG vs Agentic RAG Benchmark
+# See AGENTS.md for the authoritative specifications and contract.
+
+experiment:
+  name: "hotpotqa_standard_vs_agentic"
+  seed: 42
+  sample_size: 250
+  results_dir: "results"
+
+dataset:
+  name: "hotpotqa"
+  split: "dev"
+  file_path: "data/raw/hotpot_dev_distractor_v1.json"
+  sample_limit: 250
+  sample_seed: 42
+
+retrieval:
+  embedding_model_id: "sentence-transformers/all-MiniLM-L6-v2"
+  cache_dir: "data/cache"
+  similarity_metric: "cosine"
+  batch_size: 32
+  device: "cpu"
+
+llm:
+  provider: "groq"
+  model: "openai/gpt-oss-120b"
+  temperature: 0.0
+  max_retries: 3
+  timeout_seconds: 60.0
+
+standard_rag:
+  top_k: 5
+  max_retrieval_calls: 1
+  max_generation_calls: 1
+
+agentic_rag:
+  top_k: 5
+  max_rounds: 3
+  max_sub_questions: 6
+  max_llm_calls: 10
+
+evaluation:
+  metrics:
+    - "exact_match"
+    - "f1"
+    - "supporting_fact_f1"
+  bootstrap_iterations: 1000
+  bootstrap_seed: 42
+  significance_level: 0.05

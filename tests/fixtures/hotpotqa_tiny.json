@@ -1,0 +1,61 @@
+[
+  {
+    "_id": "5a7a4f995542990178904833",
+    "question": "Were Scott Derrickson and Ed Wood of the same nationality?",
+    "answer": "yes",
+    "type": "comparison",
+    "level": "medium",
+    "supporting_facts": [
+      ["Scott Derrickson", 0],
+      ["Ed Wood", 0]
+    ],
+    "context": [
+      [
+        "Scott Derrickson",
+        [
+          "Scott Derrickson (born July 16, 1966) is an American director, screenwriter and producer.",
+          "He lives in Los Angeles, California."
+        ]
+      ],
+      [
+        "Ed Wood",
+        [
+          "Edward Davis Wood Jr. (October 10, 1924 – December 10, 1978) was an American filmmaker, actor, and pulp novel author.",
+          "Wood wrote and directed several sci-fi films."
+        ]
+      ],
+      [
+        "Distractor Article",
+        [
+          "This is a distractor passage about unrelated cinema history."
+        ]
+      ]
+    ]
+  },
+  {
+    "_id": "5a819b165542996d4e568430",
+    "question": "What government position was held by the woman who was born in 1917?",
+    "answer": "Prime Minister of India",
+    "type": "bridge",
+    "level": "hard",
+    "supporting_facts": [
+      ["Indira Gandhi", 0],
+      ["Indira Gandhi", 1]
+    ],
+    "context": [
+      [
+        "Indira Gandhi",
+        [
+          "Indira Priyadarshini Gandhi (19 November 1917 – 31 October 1984) was an Indian politician.",
+          "She served as the Prime Minister of India from 1966 to 1977."
+        ]
+      ],
+      [
+        "Distractor Politician",
+        [
+          "Another leader born in 1920 held various administrative roles."
+        ]
+      ]
+    ]
+  }
+]
