@@ -1,16 +1,12 @@
 """Embedding models and interfaces (Milestone 3 Contract).
-
 Authoritative contract: AGENTS.md Section 6 (M3).
 Defines the EmbeddingModel protocol, SentenceTransformers wrapper stub,
 and a deterministic FakeEmbeddingModel for offline testing.
 """
-
 from __future__ import annotations
-
 import hashlib
 import math
 from typing import Protocol, runtime_checkable
-
 
 @runtime_checkable
 class EmbeddingModel(Protocol):
@@ -74,15 +70,39 @@ class SentenceTransformerEmbeddingModel:
     def model_id(self) -> str:
         return self._model_id
 
+    def _get_model(self):
+        if self._model is None:
+            from sentence_transformers import SentenceTransformer
+            self._model = SentenceTransformer(self._model_id, device=self._device)
+        return self._model
+
+    def _validate_vector(self, vec: list[float]) -> list[float]:
+        if len(vec) != self.dimension:
+            raise ValueError(
+                f"Expected embedding dimension {self.dimension}, got {len(vec)}."
+            )
+        if not all(isinstance(v, (int, float)) and math.isfinite(v) for v in vec):
+            raise ValueError("Embedding vector contains non-finite (NaN or Inf) values.")
+        return [float(v) for v in vec]
+
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
-        raise NotImplementedError(
-            "M3 not implemented yet: SentenceTransformerEmbeddingModel will embed documents."
-        )
+        if not texts:
+            return []
+        model = self._get_model()
+        vectors: list[list[float]] = []
+        for start in range(0, len(texts), self._batch_size):
+            batch = texts[start : start + self._batch_size]
+            batch_vecs = model.encode(batch, normalize_embeddings=True)
+            for vec in batch_vecs:
+                as_list = vec.tolist() if hasattr(vec, "tolist") else list(vec)
+                vectors.append(self._validate_vector(as_list))
+        return vectors
 
     def embed_query(self, text: str) -> list[float]:
-        raise NotImplementedError(
-            "M3 not implemented yet: SentenceTransformerEmbeddingModel will embed queries."
-        )
+        model = self._get_model()
+        vec = model.encode([text], normalize_embeddings=True)[0]
+        as_list = vec.tolist() if hasattr(vec, "tolist") else list(vec)
+        return self._validate_vector(as_list)
 
 
 class FakeEmbeddingModel:

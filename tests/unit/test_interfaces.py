@@ -9,7 +9,6 @@ from rag_benchmark.agentic_rag.planner import plan_question
 from rag_benchmark.agentic_rag.query_rewriter import rewrite_queries
 from rag_benchmark.agentic_rag.synthesizer import synthesize_answer
 from rag_benchmark.agentic_rag.verifier import verify_answer
-from rag_benchmark.ingestion.hotpotqa import load_hotpotqa, select_sample
 from rag_benchmark.ingestion.passages import normalize_context, normalize_passage
 from rag_benchmark.llm.base import LLMClient
 from rag_benchmark.llm.fake import FakeLLMClient
@@ -22,7 +21,6 @@ from rag_benchmark.retrieval.embeddings import (
 )
 from rag_benchmark.retrieval.retriever import DenseRetriever, FakeRetriever, Retriever
 from tests.fixtures.synthetic_examples import (
-    create_synthetic_benchmark_example,
     create_synthetic_passage,
     create_synthetic_question_input,
 )
@@ -64,10 +62,6 @@ def test_llm_client_protocol_conformance() -> None:
 @pytest.mark.unit
 def test_intentional_stubs_raise_not_implemented() -> None:
     """Verify that uncompleted milestone functions raise explicit NotImplementedError."""
-    # M1 stubs
-    with pytest.raises(NotImplementedError, match="M1 not implemented yet"):
-        select_sample([create_synthetic_benchmark_example()], limit=1)
-
     # M2 stubs
     with pytest.raises(NotImplementedError, match="M2 not implemented yet"):
         normalize_context("ex1", [])
