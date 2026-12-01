@@ -1,7 +1,7 @@
 # RAGBench Implementation Status & Quality Gates
 
-**Current Phase:** Milestone 10 (Query Rewriter)  
-**Status:** COMPLETE (Ready for Review)
+**Current Phase:** Milestone 11 (Answer Synthesizer)  
+**Status:** COMPLETE (Ready for Milestone 12)
 
 ---
 
@@ -20,7 +20,7 @@
 | **M8** | Agent Planner | Defined | Passing | Implemented | **COMPLETE** |
 | **M9** | Evidence Checker | Defined | Passing | Implemented | **COMPLETE** |
 | **M10** | Query Rewriter | Defined | Passing | Implemented | **COMPLETE** |
-| **M11** | Answer Synthesizer | Defined | Stub Verified | Planned | *Pending Approval* |
+| **M11** | Answer Synthesizer | Defined | Passing | Implemented | **COMPLETE** |
 | **M12** | Answer Verifier | Defined | Stub Verified | Planned | *Pending Approval* |
 | **M13** | Agent Orchestrator | Defined | Wiring Verified | Planned | *Pending Approval* |
 | **M14** | Evaluation Metrics | Defined | Partial Verified | Planned | *Pending Approval* |
@@ -60,4 +60,4 @@ In strict compliance with the architectural mandate:
 
 ## 4. Immediate Next Step
 
-Milestone 1 loads a schema-faithful HotpotQA JSON fixture into `BenchmarkExample` values, samples deterministically, and strips gold labels via `to_question_input`. Passage whitespace normalization remains Milestone 2. Stop for review before implementing Milestone 2.
+Milestone 11 (Answer Synthesizer) is implemented and tested offline with `FakeLLMClient`. Next up is Milestone 12 (`src/rag_benchmark/agentic_rag/verifier.py`: `verify_answer`).

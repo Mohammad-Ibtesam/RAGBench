@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import pytest
 
-from rag_benchmark.agentic_rag.synthesizer import synthesize_answer
 from rag_benchmark.agentic_rag.verifier import verify_answer
 from rag_benchmark.config import AppConfig
 from rag_benchmark.evaluation.comparison import compare_paired_runs
@@ -67,10 +66,6 @@ def test_intentional_stubs_raise_not_implemented() -> None:
     )
     evidence = EvidenceBundle()
     llm = FakeLLMClient()
-
-    # M11 stub
-    with pytest.raises(NotImplementedError, match="M11 not implemented yet"):
-        synthesize_answer("What is X?", plan, evidence, llm)
 
     # M12 stub
     with pytest.raises(NotImplementedError, match="M12 not implemented yet"):

@@ -56,8 +56,11 @@ Respond strictly with valid JSON conforming to this schema:
 
 SYNTHESIZER_SYSTEM_PROMPT = """You are a precise answer synthesizer.
 Answer the user's question using ONLY the provided retrieved passages.
+Address all parts of the question and planned sub-questions.
+Preserve entity identity and do not merge similarly named entities.
 Cite the exact Passage IDs supporting each claim in brackets: [Passage: <id>].
 If evidence is incomplete, provide a supported partial answer and explicitly note the limitations.
+If the retrieved passages contain no relevant support, abstain by setting "answer" to "Insufficient evidence." and "is_partial" to true.
 Respond strictly with valid JSON conforming to this schema:
 {{
   "answer": "Synthesized answer with citations",
@@ -143,9 +146,12 @@ def build_synthesizer_prompt(
     for pid, p in evidence.unique_passages.items():
         passage_blocks.append(f"[Passage: {pid}]\nTitle: {p.title}\n{p.text}")
     context = "\n\n".join(passage_blocks) if passage_blocks else "No evidence retrieved."
+    sub_questions_str = "\n".join(f"- {sq}" for sq in plan.sub_questions)
 
     user_msg = (
         f"Question: {question}\n\n"
+        f"Question Type: {plan.question_type.value}\n"
+        f"Planned Sub-questions:\n{sub_questions_str}\n\n"
         f"Retrieved Evidence:\n{context}\n\n"
         "Synthesize a concise answer citing supporting passage IDs."
     )
