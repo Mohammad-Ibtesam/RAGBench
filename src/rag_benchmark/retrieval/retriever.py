@@ -7,10 +7,10 @@ ensuring strict restriction to the current question's candidate passage pool.
 
 from __future__ import annotations
 
+import hashlib
 from typing import Any, Protocol, runtime_checkable
 
-
-from rag_benchmark.retrieval.cache import EmbeddingCache
+from rag_benchmark.retrieval.cache import EmbeddingCache, rank_passages
 from rag_benchmark.retrieval.embeddings import EmbeddingModel
 from rag_benchmark.schemas import QuestionInput, RetrievalResult
 
@@ -58,9 +58,75 @@ class DenseRetriever:
         k: int = 5,
         round_number: int = 1,
     ) -> list[RetrievalResult]:
-        raise NotImplementedError(
-            "M5 not implemented yet: DenseRetriever will embed query and rank passages."
+        """Retrieve top-k passages from question_input.passages using dense cosine similarity."""
+        if isinstance(k, bool) or not isinstance(k, int) or k <= 0:
+            raise ValueError(f"k must be a positive integer, got {k!r}.")
+        if isinstance(round_number, bool) or not isinstance(round_number, int) or round_number < 1:
+            raise ValueError(f"round_number must be >= 1, got {round_number!r}.")
+        if not isinstance(query, str) or not query.strip():
+            raise ValueError("query must be a non-empty string.")
+
+        passages = question_input.passages
+        if not passages:
+            return []
+
+        for passage in passages:
+            if passage.example_id != question_input.example_id:
+                raise ValueError(
+                    f"Passage leakage detected: {passage.passage_id} belongs to "
+                    f"{passage.example_id!r}, expected {question_input.example_id!r}."
+                )
+
+        use_cache = (
+            self.cache is not None
+            and self.cache.model_id == self.embedding_model.model_id
         )
+
+        passage_vectors: list[list[float] | None] = [None] * len(passages)
+        missing_indices: list[int] = []
+        missing_texts: list[str] = []
+        missing_hashes: list[str] = []
+
+        for idx, passage in enumerate(passages):
+            text_hash = hashlib.sha256(passage.text.encode("utf-8")).hexdigest()
+            cached = self.cache.get(passage.passage_id, text_hash) if use_cache else None
+            if cached is not None:
+                passage_vectors[idx] = cached
+            else:
+                missing_indices.append(idx)
+                missing_texts.append(passage.text)
+                missing_hashes.append(text_hash)
+
+        if missing_texts:
+            computed = self.embedding_model.embed_documents(missing_texts)
+            if len(computed) != len(missing_texts):
+                raise ValueError(
+                    f"EmbeddingModel returned {len(computed)} vectors for "
+                    f"{len(missing_texts)} passages."
+                )
+            for idx, text_hash, vec in zip(missing_indices, missing_hashes, computed):
+                passage_vectors[idx] = vec
+                if use_cache and self.cache is not None:
+                    self.cache.put(passages[idx].passage_id, text_hash, vec)
+
+        resolved_vectors = [vec for vec in passage_vectors if vec is not None]
+        query_vector = self.embedding_model.embed_query(query)
+        ranked = rank_passages(
+            query_vector=query_vector,
+            passages=passages,
+            passage_vectors=resolved_vectors,
+            k=k,
+        )
+        return [
+            RetrievalResult(
+                passage=result.passage,
+                score=result.score,
+                rank=result.rank,
+                query=query,
+                retrieval_round=round_number,
+            )
+            for result in ranked
+        ]
 
 
 class FakeRetriever:

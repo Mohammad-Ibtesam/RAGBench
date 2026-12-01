@@ -1,7 +1,7 @@
 # RAGBench Implementation Status & Quality Gates
 
-**Current Phase:** Milestone 0 (Scaffolding, Centralized Schemas & Interface Design)  
-**Status:** COMPLETE (Ready for Review & Approval)
+**Current Phase:** Milestone 7 (Standard RAG Pipeline)  
+**Status:** COMPLETE (Ready for Review)
 
 ---
 
@@ -10,13 +10,13 @@
 | Milestone | Module | Contract & Interfaces | Unit Tests | Functional Impl | Status |
 |---|---|---|---|---|---|
 | **M0** | Scaffold & Config | Defined | Passing | Implemented | **COMPLETE** |
-| **M1** | HotpotQA Adapter | Defined | Stub Verified | Planned | *Pending Approval* |
-| **M2** | Passage Normalizer | Defined | Stub Verified | Planned | *Pending Approval* |
-| **M3** | Embedding Model | Defined | Stub & Fake Verified | Planned | *Pending Approval* |
-| **M4** | Cache & Cosine Search | Defined | Stub Verified | Planned | *Pending Approval* |
-| **M5** | Shared Retriever | Defined | Stub & Fake Verified | Planned | *Pending Approval* |
-| **M6** | LLM Client & Groq | Defined | Stub & Fake Verified | Planned | *Pending Approval* |
-| **M7** | Standard RAG Pipeline | Defined | Wiring Verified | Planned | *Pending Approval* |
+| **M1** | HotpotQA Adapter | Defined | Passing | Implemented | **COMPLETE** |
+| **M2** | Passage Normalizer | Defined | Passing | Implemented | **COMPLETE** |
+| **M3** | Embedding Model | Defined | Passing | Implemented | **COMPLETE** |
+| **M4** | Cache & Cosine Search | Defined | Passing | Implemented | **COMPLETE** |
+| **M5** | Shared Retriever | Defined | Passing | Implemented | **COMPLETE** |
+| **M6** | LLM Client & Groq | Defined | Passing | Implemented | **COMPLETE** |
+| **M7** | Standard RAG Pipeline | Defined | Passing | Implemented | **COMPLETE** |
 | **M8** | Agent Planner | Defined | Stub Verified | Planned | *Pending Approval* |
 | **M9** | Evidence Checker | Defined | Stub Verified | Planned | *Pending Approval* |
 | **M10** | Query Rewriter | Defined | Stub Verified | Planned | *Pending Approval* |
@@ -60,4 +60,4 @@ In strict compliance with the architectural mandate:
 
 ## 4. Immediate Next Step
 
-Stop and await project owner review and approval of the Milestone 0 scaffold before implementing Milestone 1 (HotpotQA adapter).
+Milestone 1 loads a schema-faithful HotpotQA JSON fixture into `BenchmarkExample` values, samples deterministically, and strips gold labels via `to_question_input`. Passage whitespace normalization remains Milestone 2. Stop for review before implementing Milestone 2.
