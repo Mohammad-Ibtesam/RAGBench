@@ -168,13 +168,16 @@ def build_verifier_prompt(
     for pid, p in evidence.unique_passages.items():
         passage_blocks.append(f"[Passage: {pid}]\nTitle: {p.title}\n{p.text}")
     context = "\n\n".join(passage_blocks) if passage_blocks else "No evidence retrieved."
+    sub_questions_str = "\n".join(f"- {sq}" for sq in plan.sub_questions)
 
     user_msg = (
         f"Original Question: {question}\n\n"
+        f"Question Type: {plan.question_type.value}\n"
+        f"Planned Sub-questions:\n{sub_questions_str}\n\n"
         f"Draft Answer: {draft.answer}\n\n"
         f"Cited Passage IDs: {draft.cited_passage_ids}\n\n"
         f"Available Passages:\n{context}\n\n"
-        "Verify factual claims and citation validity."
+        "Verify factual claims, sub-question coverage, and citation validity."
     )
     return [
         {"role": "system", "content": VERIFIER_SYSTEM_PROMPT},

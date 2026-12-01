@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import pytest
 
-from rag_benchmark.agentic_rag.verifier import verify_answer
 from rag_benchmark.config import AppConfig
 from rag_benchmark.evaluation.comparison import compare_paired_runs
 from rag_benchmark.evaluation.efficiency_metrics import calculate_efficiency_metrics
@@ -21,7 +20,6 @@ from rag_benchmark.llm.fake import FakeLLMClient
 from rag_benchmark.llm.groq_client import GroqClient
 from rag_benchmark.retrieval.embeddings import EmbeddingModel, FakeEmbeddingModel
 from rag_benchmark.retrieval.retriever import DenseRetriever, FakeRetriever, Retriever
-from rag_benchmark.schemas import DraftAnswer, EvidenceBundle, QuestionPlan, QuestionType
 
 
 @pytest.mark.unit
@@ -59,18 +57,6 @@ def test_llm_client_protocol_conformance() -> None:
 @pytest.mark.unit
 def test_intentional_stubs_raise_not_implemented() -> None:
     """Verify that uncompleted milestone functions raise explicit NotImplementedError."""
-    plan = QuestionPlan(
-        question_type=QuestionType.LOOKUP,
-        sub_questions=["What is X?"],
-        reasoning_note="Single lookup.",
-    )
-    evidence = EvidenceBundle()
-    llm = FakeLLMClient()
-
-    # M12 stub
-    with pytest.raises(NotImplementedError, match="M12 not implemented yet"):
-        verify_answer("What is X?", plan, DraftAnswer(answer="X is Y."), evidence, llm)
-
     # M14 stubs
     with pytest.raises(NotImplementedError, match="M14 not implemented yet"):
         supporting_fact_metrics([], [])

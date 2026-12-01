@@ -1,7 +1,7 @@
 # RAGBench Implementation Status & Quality Gates
 
-**Current Phase:** Milestone 11 (Answer Synthesizer)  
-**Status:** COMPLETE (Ready for Milestone 12)
+**Current Phase:** Milestone 12 (Answer Verifier)  
+**Status:** COMPLETE (Ready for Milestone 13)
 
 ---
 
@@ -21,7 +21,7 @@
 | **M9** | Evidence Checker | Defined | Passing | Implemented | **COMPLETE** |
 | **M10** | Query Rewriter | Defined | Passing | Implemented | **COMPLETE** |
 | **M11** | Answer Synthesizer | Defined | Passing | Implemented | **COMPLETE** |
-| **M12** | Answer Verifier | Defined | Stub Verified | Planned | *Pending Approval* |
+| **M12** | Answer Verifier | Defined | Passing | Implemented | **COMPLETE** |
 | **M13** | Agent Orchestrator | Defined | Wiring Verified | Planned | *Pending Approval* |
 | **M14** | Evaluation Metrics | Defined | Partial Verified | Planned | *Pending Approval* |
 | **M15** | Experiment Runner & Storage | Defined | Store Verified | Planned | *Pending Approval* |
@@ -60,4 +60,4 @@ In strict compliance with the architectural mandate:
 
 ## 4. Immediate Next Step
 
-Milestone 11 (Answer Synthesizer) is implemented and tested offline with `FakeLLMClient`. Next up is Milestone 12 (`src/rag_benchmark/agentic_rag/verifier.py`: `verify_answer`).
+Milestone 12 (Answer Verifier) is implemented and tested offline with `FakeLLMClient`. Next up is Milestone 13 (`src/rag_benchmark/agentic_rag/orchestrator.py`: `AgenticRAGPipeline`), completing and hardening the end-to-end bounded agent loop with recovery, call limits, and comprehensive offline tests.
