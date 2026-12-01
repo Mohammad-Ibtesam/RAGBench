@@ -1,6 +1,6 @@
 # RAGBench Implementation Status & Quality Gates
 
-**Current Phase:** Milestone 7 (Standard RAG Pipeline)  
+**Current Phase:** Milestone 10 (Query Rewriter)  
 **Status:** COMPLETE (Ready for Review)
 
 ---
@@ -17,9 +17,9 @@
 | **M5** | Shared Retriever | Defined | Passing | Implemented | **COMPLETE** |
 | **M6** | LLM Client & Groq | Defined | Passing | Implemented | **COMPLETE** |
 | **M7** | Standard RAG Pipeline | Defined | Passing | Implemented | **COMPLETE** |
-| **M8** | Agent Planner | Defined | Stub Verified | Planned | *Pending Approval* |
-| **M9** | Evidence Checker | Defined | Stub Verified | Planned | *Pending Approval* |
-| **M10** | Query Rewriter | Defined | Stub Verified | Planned | *Pending Approval* |
+| **M8** | Agent Planner | Defined | Passing | Implemented | **COMPLETE** |
+| **M9** | Evidence Checker | Defined | Passing | Implemented | **COMPLETE** |
+| **M10** | Query Rewriter | Defined | Passing | Implemented | **COMPLETE** |
 | **M11** | Answer Synthesizer | Defined | Stub Verified | Planned | *Pending Approval* |
 | **M12** | Answer Verifier | Defined | Stub Verified | Planned | *Pending Approval* |
 | **M13** | Agent Orchestrator | Defined | Wiring Verified | Planned | *Pending Approval* |
