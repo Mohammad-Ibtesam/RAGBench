@@ -1,29 +1,28 @@
-"""Interface and contract verification tests (Milestone 0 acceptance)."""
+"""Interface and contract verification tests."""
 
 from __future__ import annotations
 
 import pytest
 
-from rag_benchmark.agentic_rag.evidence_checker import check_evidence, retrieve_for_plan
-from rag_benchmark.agentic_rag.planner import plan_question
-from rag_benchmark.agentic_rag.query_rewriter import rewrite_queries
 from rag_benchmark.agentic_rag.synthesizer import synthesize_answer
 from rag_benchmark.agentic_rag.verifier import verify_answer
-from rag_benchmark.ingestion.passages import normalize_context, normalize_passage
+from rag_benchmark.config import AppConfig
+from rag_benchmark.evaluation.comparison import compare_paired_runs
+from rag_benchmark.evaluation.efficiency_metrics import calculate_efficiency_metrics
+from rag_benchmark.evaluation.plots import (
+    generate_answer_quality_plot,
+    generate_efficiency_plot,
+    generate_per_question_outcomes_plot,
+)
+from rag_benchmark.evaluation.retrieval_metrics import supporting_fact_metrics
+from rag_benchmark.evaluation.statistics import mcnemar_test, paired_bootstrap_ci
+from rag_benchmark.experiments.runner import run_experiment
 from rag_benchmark.llm.base import LLMClient
 from rag_benchmark.llm.fake import FakeLLMClient
 from rag_benchmark.llm.groq_client import GroqClient
-from rag_benchmark.retrieval.cache import load_cache, rank_passages, save_cache
-from rag_benchmark.retrieval.embeddings import (
-    EmbeddingModel,
-    FakeEmbeddingModel,
-    SentenceTransformerEmbeddingModel,
-)
+from rag_benchmark.retrieval.embeddings import EmbeddingModel, FakeEmbeddingModel
 from rag_benchmark.retrieval.retriever import DenseRetriever, FakeRetriever, Retriever
-from tests.fixtures.synthetic_examples import (
-    create_synthetic_passage,
-    create_synthetic_question_input,
-)
+from rag_benchmark.schemas import DraftAnswer, EvidenceBundle, QuestionPlan, QuestionType
 
 
 @pytest.mark.unit
@@ -33,7 +32,6 @@ def test_embedding_model_protocol_conformance() -> None:
     assert fake_model.dimension == 8
     assert fake_model.model_id == "fake-minilm-dim8"
 
-    # Verify method signatures
     docs = fake_model.embed_documents(["hello world", "test"])
     assert len(docs) == 2
     assert len(docs[0]) == 8
@@ -62,26 +60,42 @@ def test_llm_client_protocol_conformance() -> None:
 @pytest.mark.unit
 def test_intentional_stubs_raise_not_implemented() -> None:
     """Verify that uncompleted milestone functions raise explicit NotImplementedError."""
-    # M2 stubs
-    with pytest.raises(NotImplementedError, match="M2 not implemented yet"):
-        normalize_context("ex1", [])
-    with pytest.raises(NotImplementedError, match="M2 not implemented yet"):
-        normalize_passage(create_synthetic_passage("ex1", "t", "body"))
+    plan = QuestionPlan(
+        question_type=QuestionType.LOOKUP,
+        sub_questions=["What is X?"],
+        reasoning_note="Single lookup.",
+    )
+    evidence = EvidenceBundle()
+    llm = FakeLLMClient()
 
-    # M3 stubs
-    st_model = SentenceTransformerEmbeddingModel()
-    with pytest.raises(NotImplementedError, match="M3 not implemented yet"):
-        st_model.embed_query("test")
+    # M11 stub
+    with pytest.raises(NotImplementedError, match="M11 not implemented yet"):
+        synthesize_answer("What is X?", plan, evidence, llm)
 
-    # M4 stubs
-    with pytest.raises(NotImplementedError, match="M4 not implemented yet"):
-        rank_passages([0.1], [], [], 1)
+    # M12 stub
+    with pytest.raises(NotImplementedError, match="M12 not implemented yet"):
+        verify_answer("What is X?", plan, DraftAnswer(answer="X is Y."), evidence, llm)
 
-    # M5 stubs
-    retriever = DenseRetriever(embedding_model=FakeEmbeddingModel())
-    with pytest.raises(NotImplementedError, match="M5 not implemented yet"):
-        retriever.retrieve(create_synthetic_question_input(), "query")
+    # M14 stubs
+    with pytest.raises(NotImplementedError, match="M14 not implemented yet"):
+        supporting_fact_metrics([], [])
+    with pytest.raises(NotImplementedError, match="M14 not implemented yet"):
+        calculate_efficiency_metrics([])
 
-    # M8 stubs
-    with pytest.raises(NotImplementedError, match="M8 not implemented yet"):
-        plan_question("What is X?", FakeLLMClient())
+    # M15 stub
+    with pytest.raises(NotImplementedError, match="M15 not implemented yet"):
+        run_experiment(AppConfig())
+
+    # M16 stubs
+    with pytest.raises(NotImplementedError, match="M16 not implemented yet"):
+        paired_bootstrap_ci([1.0], [1.0])
+    with pytest.raises(NotImplementedError, match="M16 not implemented yet"):
+        mcnemar_test([True], [True])
+    with pytest.raises(NotImplementedError, match="M16 not implemented yet"):
+        generate_answer_quality_plot({}, "out.png")
+    with pytest.raises(NotImplementedError, match="M16 not implemented yet"):
+        generate_efficiency_plot({}, "out.png")
+    with pytest.raises(NotImplementedError, match="M16 not implemented yet"):
+        generate_per_question_outcomes_plot([], "out.png")
+    with pytest.raises(NotImplementedError, match="M14/M16 not implemented yet"):
+        compare_paired_runs([], [], [])
