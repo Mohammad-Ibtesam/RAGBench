@@ -90,7 +90,7 @@ graph TD
 4. Emits `RAGRunResult` containing answer, cited IDs, trace, and call counts.
 
 ### Agentic RAG Workflow
-1. **Planning:** Decomposes the question into focused sub-questions (capped at `max_sub_questions=6`).
+1. **Planning:** Decomposes the question into focused sub-questions (capped at `max_sub_questions=3`).
 2. **Initial Retrieval:** Retrieves top-$k$ passages for each sub-question.
 3. **Evidence Checking:** Evaluates whether the retrieved passages factually satisfy each sub-question.
 4. **Targeted Rewriting (Bounded Loop):** If evidence is insufficient and rounds $< 3$, generates targeted queries for missing information.

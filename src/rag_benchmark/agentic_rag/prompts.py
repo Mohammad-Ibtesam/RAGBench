@@ -86,7 +86,7 @@ Respond strictly with valid JSON conforming to this schema:
 """
 
 
-def build_planner_prompt(question: str, max_sub_questions: int = 6) -> list[dict[str, str]]:
+def build_planner_prompt(question: str, max_sub_questions: int = 3) -> list[dict[str, str]]:
     return [
         {
             "role": "system",

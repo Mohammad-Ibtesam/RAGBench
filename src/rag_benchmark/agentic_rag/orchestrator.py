@@ -45,7 +45,7 @@ class AgenticRAGPipeline:
         retriever: Retriever,
         llm: LLMClient,
         max_rounds: int = 3,
-        max_sub_questions: int = 6,
+        max_sub_questions: int = 3,
         k: int = 5,
         max_llm_calls: int = 10,
         planner_fn: Callable[..., QuestionPlan] | None = None,

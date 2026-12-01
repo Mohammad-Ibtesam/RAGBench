@@ -314,7 +314,7 @@ class QuestionPlan:
 
     Attributes:
         question_type: Categorization of the question.
-        sub_questions: List of focused sub-questions (max configured count, e.g. 6).
+        sub_questions: List of focused sub-questions (max configured count, e.g. 3).
         reasoning_note: Brief operational rationale (no chain-of-thought).
     """
 

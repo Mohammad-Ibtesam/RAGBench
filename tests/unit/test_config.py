@@ -26,6 +26,7 @@ def test_valid_default_config_loads() -> None:
     assert config.standard_rag.top_k == 5
     assert config.agentic_rag.top_k == 5
     assert config.agentic_rag.max_rounds == 3
+    assert config.agentic_rag.max_sub_questions == 3
     assert config.llm.model == "openai/gpt-oss-120b"
     assert config.llm.temperature == 0.0
 

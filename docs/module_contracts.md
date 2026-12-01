@@ -108,7 +108,7 @@ This document provides the complete public contract specifications for all modul
 
 - **Purpose:** Classifies question type and decomposes into focused sub-questions.
 - **Public Functions:**
-  - `plan_question(question: str, llm: LLMClient, max_sub_questions: int = 6) -> QuestionPlan`
+  - `plan_question(question: str, llm: LLMClient, max_sub_questions: int = 3) -> QuestionPlan`
 - **Output Schema:** `QuestionPlan` with `question_type`, `sub_questions`, and `reasoning_note`.
 - **Implementation Boundary:** Structured planning only. Does not execute retrieval.
 
@@ -155,7 +155,7 @@ This document provides the complete public contract specifications for all modul
 
 - **Purpose:** Coordinates the full iterative Agentic RAG cycle in a bounded Python loop.
 - **Public Class:**
-  - `AgenticRAGPipeline`: `__init__(retriever, llm, max_rounds=3, max_sub_questions=6, k=5, max_llm_calls=10)`, `run(question_input) -> RAGRunResult`
+  - `AgenticRAGPipeline`: `__init__(retriever, llm, max_rounds=3, max_sub_questions=3, k=5, max_llm_calls=10)`, `run(question_input) -> RAGRunResult`
 - **Invariants:** Maximum 3 retrieval rounds total (initial round + at most 2 targeted retries). Terminates predictably.
 
 ---

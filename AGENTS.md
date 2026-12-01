@@ -46,7 +46,7 @@ The contribution is the orchestration strategy, not model training. Do not fine-
 | Standard RAG retrieval | top-k = 5, one retrieval call |
 | Agentic RAG retrieval | top-k = 5 per query; same retriever and candidate passages |
 | Agent retrieval budget | 3 retrieval rounds total: initial round + at most 2 targeted retries |
-| Agent sub-question limit | 6 |
+| Agent sub-question limit | 3 |
 | Groq model | `openai/gpt-oss-120b` (primary; configurable) |
 | Temperature | 0 where supported |
 | HotpotQA split | dev |
