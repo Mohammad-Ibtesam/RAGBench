@@ -627,8 +627,8 @@ class ExperimentSummary:
     model_id: str
     embedding_model_id: str
     sample_example_ids: list[str]
-    standard_metrics_summary: dict[str, float]
-    agentic_metrics_summary: dict[str, float]
+    standard_metrics_summary: dict[str, Any]
+    agentic_metrics_summary: dict[str, Any]
     paired_comparison_summary: dict[str, Any]
     artifacts: dict[str, str] = field(default_factory=dict)
 

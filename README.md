@@ -120,17 +120,20 @@ The benchmark provides a unified CLI via `rag_benchmark.cli`:
 # 1. Validate configuration and check dataset path
 python -m rag_benchmark.cli validate
 
-# 2. Precompute and cache passage embeddings for sample
+# 2. Prepare/cache passage embeddings (CLI command is not wired yet)
 python -m rag_benchmark.cli prepare-passages --dataset hotpotqa --split dev --limit 250 --seed 42
 
 # 3. Run single system smoke test (5 questions)
 python -m rag_benchmark.cli run --system standard --dataset hotpotqa --split dev --limit 5
 python -m rag_benchmark.cli run --system agentic --dataset hotpotqa --split dev --limit 5
 
-# 4. Run full paired experiment (250 questions)
+# 4. Run a small paired smoke test first and inspect usage/cost
+python -m rag_benchmark.cli run-paired --dataset hotpotqa --split dev --limit 5 --seed 42
+
+# After reviewing smoke-test token usage and cost, run the fixed sample
 python -m rag_benchmark.cli run-paired --dataset hotpotqa --split dev --limit 250 --seed 42
 
-# 5. Evaluate results and generate report
+# 5. Evaluation/report CLI will be connected in M16
 python -m rag_benchmark.cli evaluate --dataset hotpotqa --split dev
 ```
 
@@ -141,7 +144,7 @@ python -m rag_benchmark.cli evaluate --dataset hotpotqa --split dev
 The benchmark measures:
 - **Answer Quality:** HotpotQA-compatible Exact Match (EM) and token F1.
 - **Retrieval Performance:** Supporting-fact Precision, Recall, and F1.
-- **Efficiency:** Latency (mean, p95), LLM calls, retrieval calls, and total tokens.
+- **Efficiency:** Measured mean latency, LLM calls, retrieval calls, unique retrieved passages, and available token totals. Missing token/latency values are reported separately.
 - **Statistical Significance:** Paired bootstrap confidence intervals (95% CI) and McNemar's test for paired classification outcomes (Wins, Ties, Regressions).
 
 ---
@@ -150,3 +153,5 @@ The benchmark measures:
 
 Per `AGENTS.md`, the dataset file is expected at `data/raw/hotpot_dev_distractor_v1.json`.
 Antigravity does not automatically download external files. In offline testing or when the full file is absent, synthetic fixtures (`tests/fixtures/hotpotqa_tiny.json`) provide schema-identical testing.
+
+Each invocation writes to a new, uniquely named directory under `results/` (or the configured results directory). It contains a manifest with the selected example IDs and reproducibility fingerprints, one JSONL record per example/system, and a CSV system summary. Paired runs also include per-example paired comparisons. Existing run directories are never overwritten; failed examples are recorded and the remaining sample continues.

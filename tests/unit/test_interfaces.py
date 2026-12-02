@@ -3,18 +3,12 @@
 from __future__ import annotations
 
 import pytest
-
-from rag_benchmark.config import AppConfig
-from rag_benchmark.evaluation.comparison import compare_paired_runs
-from rag_benchmark.evaluation.efficiency_metrics import calculate_efficiency_metrics
 from rag_benchmark.evaluation.plots import (
     generate_answer_quality_plot,
     generate_efficiency_plot,
     generate_per_question_outcomes_plot,
 )
-from rag_benchmark.evaluation.retrieval_metrics import supporting_fact_metrics
 from rag_benchmark.evaluation.statistics import mcnemar_test, paired_bootstrap_ci
-from rag_benchmark.experiments.runner import run_experiment
 from rag_benchmark.llm.base import LLMClient
 from rag_benchmark.llm.fake import FakeLLMClient
 from rag_benchmark.llm.groq_client import GroqClient
@@ -55,19 +49,8 @@ def test_llm_client_protocol_conformance() -> None:
 
 
 @pytest.mark.unit
-def test_intentional_stubs_raise_not_implemented() -> None:
-    """Verify that uncompleted milestone functions raise explicit NotImplementedError."""
-    # M14 stubs
-    with pytest.raises(NotImplementedError, match="M14 not implemented yet"):
-        supporting_fact_metrics([], [])
-    with pytest.raises(NotImplementedError, match="M14 not implemented yet"):
-        calculate_efficiency_metrics([])
-
-    # M15 stub
-    with pytest.raises(NotImplementedError, match="M15 not implemented yet"):
-        run_experiment(AppConfig())
-
-    # M16 stubs
+def test_remaining_milestone_stubs_raise_not_implemented() -> None:
+    """Verify that M16 analysis and visualization functions remain explicit stubs."""
     with pytest.raises(NotImplementedError, match="M16 not implemented yet"):
         paired_bootstrap_ci([1.0], [1.0])
     with pytest.raises(NotImplementedError, match="M16 not implemented yet"):
@@ -78,5 +61,3 @@ def test_intentional_stubs_raise_not_implemented() -> None:
         generate_efficiency_plot({}, "out.png")
     with pytest.raises(NotImplementedError, match="M16 not implemented yet"):
         generate_per_question_outcomes_plot([], "out.png")
-    with pytest.raises(NotImplementedError, match="M14/M16 not implemented yet"):
-        compare_paired_runs([], [], [])

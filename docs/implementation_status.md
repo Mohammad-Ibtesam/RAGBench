@@ -1,7 +1,7 @@
 # RAGBench Implementation Status & Quality Gates
 
-**Current Phase:** Milestone 13 (Agentic Orchestrator)  
-**Status:** COMPLETE (Ready for Milestone 14)
+**Current Phase:** Milestone 15 (Experiment Runner & Storage)
+**Status:** COMPLETE (Ready for Milestone 16)
 
 ---
 
@@ -23,8 +23,8 @@
 | **M11** | Answer Synthesizer | Defined | Passing | Implemented | **COMPLETE** |
 | **M12** | Answer Verifier | Defined | Passing | Implemented | **COMPLETE** |
 | **M13** | Agent Orchestrator | Defined | Passing | Implemented | **COMPLETE** |
-| **M14** | Evaluation Metrics | Defined | Partial Verified | Planned | *Pending Approval* |
-| **M15** | Experiment Runner & Storage | Defined | Store Verified | Planned | *Pending Approval* |
+| **M14** | Evaluation Metrics | Defined | Passing | Implemented | **COMPLETE** |
+| **M15** | Experiment Runner & Storage | Defined | Passing | Implemented | **COMPLETE** |
 | **M16** | Statistics & Visualizations | Defined | Stub Verified | Planned | *Pending Approval* |
 
 ---
@@ -37,7 +37,7 @@
 | 2 | Shared schemas are centralized and consistently used | **PASS** | `src/rag_benchmark/schemas.py` defines all dataclasses, enums, and protocols. |
 | 3 | No circular imports exist | **PASS** | Clean acyclic imports verified across 35 packages in `test_imports.py`. |
 | 4 | All project packages import successfully | **PASS** | Parametrized test imports every subpackage without warnings or failures. |
-| 5 | All offline scaffold tests pass | **PASS** | `pytest -q` runs 63 tests in 0.07s with 100% pass rate. |
+| 5 | All offline scaffold tests pass | **PASS** | `.venv/bin/python -m pytest -q` runs 212 tests with 100% pass rate. |
 | 6 | Fake end-to-end wiring test connects Standard & Agentic RAG | **PASS** | `test_pipeline_wiring.py` executes both pipelines through common contracts. |
 | 7 | Developer can implement individual modules independently | **PASS** | Documented in `docs/module_contracts.md` and `docs/development_workflow.md`. |
 | 8 | Documentation matches actual code and signatures | **PASS** | All type signatures and method names cross-verified against source files. |
@@ -47,17 +47,14 @@
 
 ## 3. Scope Boundaries Audit
 
-In strict compliance with the architectural mandate:
-- Retrieval algorithms: NOT implemented (raise `NotImplementedError` or use explicit fakes).
-- Embedding model downloads: NOT executed (offline unit vectors used).
-- Groq API calls: NOT executed (Fake client used, API key never logged).
-- Real agent planner reasoning: NOT executed.
-- Answer synthesis & verification: NOT executed.
-- Dataset downloading: NOT performed.
-- Full 250-example experiment: NOT executed.
+Current implementation and execution boundaries:
+- Retrieval, both answering pipelines, and the evaluation/experiment runner are implemented and covered by offline tests.
+- Unit/integration tests use fake embeddings, retrievers, and LLM responses; no model download or Groq call was made for M15 verification.
+- No dataset download or full 250-example experiment has been performed.
+- Before a substantial paid run, execute a 5-question paired smoke test, inspect the persisted token/call usage, and estimate cost before choosing to run the full sample.
 
 ---
 
 ## 4. Immediate Next Step
 
-Milestone 13 (Agentic Orchestrator) is complete and verified end-to-end offline with `DenseRetriever`, `FakeEmbeddingModel`, and `FakeLLMClient`. Next up is Milestone 14 (`src/rag_benchmark/evaluation/`: `retrieval_metrics.py`, `efficiency_metrics.py`, and paired alignment).
+Milestone 15 is complete: the runner deterministically selects one shared sample, executes injected or production pipelines, persists reproducibility metadata and run traces, continues across per-example failures, and rejects duplicate sample/result IDs. The `run` and `run-paired` CLI commands now call the runner. Next is Milestone 16 (paired statistical analysis, plots, and Markdown report).

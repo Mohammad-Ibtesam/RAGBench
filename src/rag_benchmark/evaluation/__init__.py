@@ -5,7 +5,10 @@ from rag_benchmark.evaluation.answer_metrics import (
     f1_score,
     normalize_answer,
 )
-from rag_benchmark.evaluation.comparison import compare_paired_runs
+from rag_benchmark.evaluation.comparison import (
+    compare_paired_runs,
+    extract_retrieved_passage_ids,
+)
 from rag_benchmark.evaluation.efficiency_metrics import (
     calculate_efficiency_metrics,
 )
@@ -31,6 +34,7 @@ __all__ = [
     "paired_bootstrap_ci",
     "mcnemar_test",
     "compare_paired_runs",
+    "extract_retrieved_passage_ids",
     "generate_answer_quality_plot",
     "generate_efficiency_plot",
     "generate_per_question_outcomes_plot",
