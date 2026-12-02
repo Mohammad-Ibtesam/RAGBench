@@ -40,8 +40,13 @@ def test_invalid_numeric_settings_raise_actionable_errors() -> None:
     with pytest.raises(ValueError, match="experiment.sample_size must be positive"):
         validate_config(config)
 
-    # Invalid max_rounds
     config.experiment.sample_size = 250
+    config.retrieval.batch_size = 0
+    with pytest.raises(ValueError, match="retrieval.batch_size must be positive"):
+        validate_config(config)
+
+    # Invalid max_rounds
+    config.retrieval.batch_size = 32
     config.agentic_rag.max_rounds = 0
     with pytest.raises(ValueError, match="agentic_rag.max_rounds must be at least 1"):
         validate_config(config)

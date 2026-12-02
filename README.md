@@ -120,7 +120,7 @@ The benchmark provides a unified CLI via `rag_benchmark.cli`:
 # 1. Validate configuration and check dataset path
 python -m rag_benchmark.cli validate
 
-# 2. Prepare/cache passage embeddings (CLI command is not wired yet)
+# 2. Prepare/cache passage embeddings
 python -m rag_benchmark.cli prepare-passages --dataset hotpotqa --split dev --limit 250 --seed 42
 
 # 3. Run single system smoke test (5 questions)

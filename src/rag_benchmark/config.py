@@ -125,6 +125,10 @@ def validate_config(config: AppConfig) -> None:
         raise ValueError(
             f"dataset.sample_limit must be positive, got {config.dataset.sample_limit}"
         )
+    if config.retrieval.batch_size <= 0:
+        raise ValueError(
+            f"retrieval.batch_size must be positive, got {config.retrieval.batch_size}"
+        )
     if config.standard_rag.top_k <= 0:
         raise ValueError(
             f"standard_rag.top_k must be positive, got {config.standard_rag.top_k}"
