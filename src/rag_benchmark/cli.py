@@ -12,6 +12,7 @@ Provides CLI subcommands:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import sys
 from pathlib import Path
@@ -143,6 +144,104 @@ def _handle_run_experiment(
     return 0
 
 
+def _handle_prepare_passages(
+    *,
+    config_path: str,
+    dataset: str,
+    split: str,
+    limit: int,
+    seed: int,
+) -> int:
+    """Precompute selected HotpotQA passage embeddings into the shared cache."""
+    config = None
+    try:
+        config = load_config(config_path)
+        config.dataset.name = dataset
+        config.dataset.split = split
+        config.dataset.sample_limit = limit
+        config.dataset.sample_seed = seed
+        validate_config(config)
+
+        if dataset != "hotpotqa":
+            raise ValueError(
+                f"Unsupported dataset {dataset!r}; passage preparation currently "
+                "supports HotpotQA."
+            )
+
+        from rag_benchmark.ingestion.hotpotqa import load_hotpotqa, select_sample
+        from rag_benchmark.retrieval.cache import (
+            EmbeddingCache,
+            load_cache,
+            save_cache,
+        )
+        from rag_benchmark.retrieval.embeddings import (
+            SentenceTransformerEmbeddingModel,
+        )
+
+        source_examples = load_hotpotqa(config.dataset.file_path, split=split)
+        if len(source_examples) < limit:
+            raise ValueError(
+                f"Requested {limit} examples, but only {len(source_examples)} "
+                f"are available in {dataset}:{split}."
+            )
+        selected_examples = select_sample(source_examples, limit=limit, seed=seed)
+
+        embedding_model = SentenceTransformerEmbeddingModel(
+            model_id=config.retrieval.embedding_model_id,
+            device=config.retrieval.device,
+            batch_size=config.retrieval.batch_size,
+        )
+        cache_path = Path(config.retrieval.cache_dir) / "embedding_cache.json"
+        if cache_path.exists():
+            cache = load_cache(cache_path)
+            if cache.model_id != embedding_model.model_id:
+                cache = EmbeddingCache(model_id=embedding_model.model_id)
+        else:
+            cache = EmbeddingCache(model_id=embedding_model.model_id)
+
+        passages_by_id = {}
+        for example in selected_examples:
+            for passage in example.passages:
+                previous = passages_by_id.get(passage.passage_id)
+                if previous is not None and previous.text != passage.text:
+                    raise ValueError(
+                        f"Passage ID {passage.passage_id!r} maps to different text."
+                    )
+                passages_by_id[passage.passage_id] = passage
+
+        missing: list[tuple[str, str, str]] = []
+        for passage_id, passage in passages_by_id.items():
+            text_hash = hashlib.sha256(passage.text.encode("utf-8")).hexdigest()
+            if cache.get(passage_id, text_hash) is None:
+                missing.append((passage_id, text_hash, passage.text))
+
+        if missing:
+            vectors = embedding_model.embed_documents(
+                [text for _, _, text in missing]
+            )
+            if len(vectors) != len(missing):
+                raise ValueError(
+                    f"Embedding model returned {len(vectors)} vectors for "
+                    f"{len(missing)} passages."
+                )
+            for (passage_id, text_hash, _), vector in zip(missing, vectors):
+                cache.put(passage_id, text_hash, vector)
+
+        save_cache(cache_path, cache)
+    except Exception as exc:
+        secret = config.llm.api_key if config is not None else os.environ.get("GROQ_API_KEY")
+        message = scrub_secrets(str(exc), secret)
+        print(f"Passage preparation failed: {message}", file=sys.stderr)
+        return 1
+
+    print(f"Passage preparation complete for {dataset}:{split}")
+    print(f"  Examples: {len(selected_examples)} (seed={seed})")
+    print(f"  Unique passages: {len(passages_by_id)}")
+    print(f"  Newly embedded: {len(missing)}")
+    print(f"  Cache: {cache_path}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = create_parser()
     args = parser.parse_args(argv)
@@ -151,9 +250,13 @@ def main(argv: list[str] | None = None) -> int:
         return handle_validate(args.config)
 
     elif args.command == "prepare-passages":
-        print(f"Preparing passages for {args.dataset}:{args.split} (limit={args.limit}, seed={args.seed})...")
-        print("Note: Passage preparation will be executed in Milestone 4.")
-        return 0
+        return _handle_prepare_passages(
+            config_path=args.config,
+            dataset=args.dataset,
+            split=args.split,
+            limit=args.limit,
+            seed=args.seed,
+        )
 
     elif args.command == "run":
         return _handle_run_experiment(

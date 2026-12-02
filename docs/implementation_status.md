@@ -58,3 +58,5 @@ Current implementation and execution boundaries:
 ## 4. Immediate Next Step
 
 Milestone 16 is complete: paired bootstrap intervals and exact McNemar analysis are integrated with paired results, and saved-run evaluation validates complete sample coverage before regenerating PNG plots, statistical JSON, and a Markdown report without model/API calls. The `evaluate` CLI resolves a unique saved run or requires an explicit experiment ID. The corrected local HotpotQA dev file parses successfully; no completed experiment output exists yet, so actual result-specific charts/report await an M15 run.
+
+The `prepare-passages` CLI precomputes embeddings for the deterministic HotpotQA sample into the same model-aware cache used by the experiment runner. It validates the selected sample size and reports cache hits versus newly embedded passages.
