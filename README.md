@@ -177,8 +177,8 @@ The optional RAGAS workflow is independent of the benchmark pipelines. It accept
 3. Evaluate each dataset independently:
 
    ```bash
-   .venv/bin/python src/rag_benchmark/ragas.py ragas_data/standard_ragas.json
-   .venv/bin/python src/rag_benchmark/ragas.py ragas_data/agentic_ragas.json
+   .venv/bin/python run_ragas_evaluation.py ragas_data/standard_ragas.json
+   .venv/bin/python run_ragas_evaluation.py ragas_data/agentic_ragas.json
    ```
 
 Install the optional dependencies with `.venv/bin/python -m pip install -r ragas-requirements.txt`. The RAGAS runner uses Groq for evaluation and loads `sentence-transformers/all-MiniLM-L6-v2` locally on CPU by default; `GROQ_API_KEY`, `GROQ_MODEL`, and `RAGAS_EMBEDDING_MODEL` can be set in the environment or `.env`. The exporter itself uses only the Python standard library and does not require RAGAS, Groq, or model dependencies.

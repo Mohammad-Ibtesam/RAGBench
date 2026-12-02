@@ -1,7 +1,7 @@
 """Standalone RAGAS evaluation of one JSON dataset.
 
 Install with ``.venv/bin/python -m pip install -r ragas-requirements.txt``,
-then run ``.venv/bin/python src/rag_benchmark/ragas.py path/to/standard_ragas.json``.
+then run ``.venv/bin/python run_ragas_evaluation.py path/to/standard_ragas.json``.
 The evaluation uses Groq for its LLM and loads the sentence-transformer
 embedding model locally.
 """
