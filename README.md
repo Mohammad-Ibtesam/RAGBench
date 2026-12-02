@@ -120,18 +120,23 @@ The benchmark provides a unified CLI via `rag_benchmark.cli`:
 # 1. Validate configuration and check dataset path
 python -m rag_benchmark.cli validate
 
-# 2. Precompute and cache passage embeddings for sample
+# 2. Prepare/cache passage embeddings (CLI command is not wired yet)
 python -m rag_benchmark.cli prepare-passages --dataset hotpotqa --split dev --limit 250 --seed 42
 
 # 3. Run single system smoke test (5 questions)
 python -m rag_benchmark.cli run --system standard --dataset hotpotqa --split dev --limit 5
 python -m rag_benchmark.cli run --system agentic --dataset hotpotqa --split dev --limit 5
 
-# 4. Run full paired experiment (250 questions)
+# 4. Run a small paired smoke test first and inspect usage/cost
+python -m rag_benchmark.cli run-paired --dataset hotpotqa --split dev --limit 5 --seed 42
+
+# After reviewing smoke-test token usage and cost, run the fixed sample
 python -m rag_benchmark.cli run-paired --dataset hotpotqa --split dev --limit 250 --seed 42
 
-# 5. Evaluate results and generate report
+# 5. Regenerate analysis and report from one saved run (no API calls)
 python -m rag_benchmark.cli evaluate --dataset hotpotqa --split dev
+# If multiple matching runs exist, select by experiment ID:
+python -m rag_benchmark.cli evaluate --results-dir results --experiment-id EXPERIMENT_ID
 ```
 
 ---
@@ -141,8 +146,8 @@ python -m rag_benchmark.cli evaluate --dataset hotpotqa --split dev
 The benchmark measures:
 - **Answer Quality:** HotpotQA-compatible Exact Match (EM) and token F1.
 - **Retrieval Performance:** Supporting-fact Precision, Recall, and F1.
-- **Efficiency:** Latency (mean, p95), LLM calls, retrieval calls, and total tokens.
-- **Statistical Significance:** Paired bootstrap confidence intervals (95% CI) and McNemar's test for paired classification outcomes (Wins, Ties, Regressions).
+- **Efficiency:** Measured mean latency, LLM calls, retrieval calls, unique retrieved passages, and available token totals. Missing token/latency values are reported separately.
+- **Statistical Analysis:** Paired-index bootstrap confidence intervals (95% CI) for EM/F1 deltas and exact two-sided binomial McNemar testing for paired exact-match correctness.
 
 ---
 
@@ -150,3 +155,30 @@ The benchmark measures:
 
 Per `AGENTS.md`, the dataset file is expected at `data/raw/hotpot_dev_distractor_v1.json`.
 Antigravity does not automatically download external files. In offline testing or when the full file is absent, synthetic fixtures (`tests/fixtures/hotpotqa_tiny.json`) provide schema-identical testing.
+
+Each invocation writes to a new, uniquely named directory under `results/` (or the configured results directory). It contains a manifest with the selected example IDs and reproducibility fingerprints, one JSONL record per example/system, and a CSV system summary. Paired runs also include per-example paired comparisons. Existing run directories are never overwritten; failed examples are recorded and the remaining sample continues.
+
+The `evaluate` command reads only the saved manifest, JSONL, and CSV files. It validates that the complete paired sample is present, then regenerates `answer_quality.png`, `efficiency.png`, `per_question_outcomes.png`, `statistical_analysis.json`, and `report.md` without Groq calls, embeddings, or dataset reloads. If a results directory contains multiple matching experiments, pass `--experiment-id`; the CLI will not silently choose one.
+
+---
+
+## 8. Separate RAGAS Evaluation Experiment
+
+The optional RAGAS workflow is independent of the benchmark pipelines. It accepts a JSON array containing each question/reference plus already-generated outputs from both systems; it does not import the benchmark package or run either RAG pipeline.
+
+1. Copy [ragas_input.example.json](./ragas_input.example.json) and replace its example with your paired data. Each record has shared `user_input` and `reference` fields, and `standard` / `agentic` objects containing `retrieved_contexts` (a list of passage strings) and `response`.
+2. Export two RAGAS datasets:
+
+   ```bash
+   .venv/bin/python prepare_ragas_datasets.py ragas_input.json --output-dir ragas_data
+   ```
+
+   This writes `ragas_data/standard_ragas.json` and `ragas_data/agentic_ragas.json`, each containing `user_input`, `retrieved_contexts`, `response`, and `reference`.
+3. Evaluate each dataset independently:
+
+   ```bash
+   .venv/bin/python src/rag_benchmark/ragas.py ragas_data/standard_ragas.json
+   .venv/bin/python src/rag_benchmark/ragas.py ragas_data/agentic_ragas.json
+   ```
+
+Install the optional dependencies with `.venv/bin/python -m pip install -r ragas-requirements.txt`. The RAGAS runner uses Groq for evaluation and loads `sentence-transformers/all-MiniLM-L6-v2` locally on CPU by default; `GROQ_API_KEY`, `GROQ_MODEL`, and `RAGAS_EMBEDDING_MODEL` can be set in the environment or `.env`. The exporter itself uses only the Python standard library and does not require RAGAS, Groq, or model dependencies.

@@ -12,10 +12,11 @@ Provides CLI subcommands:
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
-from rag_benchmark.config import load_config, validate_config
+from rag_benchmark.config import load_config, scrub_secrets, validate_config
 
 
 def create_parser() -> argparse.ArgumentParser:
@@ -68,6 +69,12 @@ def create_parser() -> argparse.ArgumentParser:
     eval_parser.add_argument("--dataset", type=str, default="hotpotqa")
     eval_parser.add_argument("--split", type=str, default="dev")
     eval_parser.add_argument("--results-dir", type=str, default="results")
+    eval_parser.add_argument(
+        "--experiment-id",
+        type=str,
+        default=None,
+        help="Experiment ID when results-dir contains multiple matching runs",
+    )
 
     return parser
 
@@ -94,6 +101,48 @@ def handle_validate(config_path: str) -> int:
         return 1
 
 
+def _handle_run_experiment(
+    *,
+    config_path: str,
+    systems: list[str],
+    dataset: str,
+    split: str,
+    limit: int,
+    seed: int,
+) -> int:
+    """Apply command-line overrides and execute an experiment."""
+    config = None
+    try:
+        config = load_config(config_path)
+        config.dataset.name = dataset
+        config.dataset.split = split
+        config.dataset.sample_limit = limit
+        config.dataset.sample_seed = seed
+        config.experiment.sample_size = limit
+        config.experiment.seed = seed
+        from rag_benchmark.experiments.runner import run_experiment
+
+        summary = run_experiment(config, systems=systems)
+    except Exception as exc:
+        secret = config.llm.api_key if config is not None else os.environ.get("GROQ_API_KEY")
+        message = scrub_secrets(str(exc), secret)
+        print(f"Experiment failed: {message}", file=sys.stderr)
+        return 1
+
+    print(f"Experiment completed: {summary.experiment_id}")
+    print(f"  Examples: {summary.sample_size}")
+    print(f"  Model: {summary.model_id}")
+    print(f"  Artifacts: {summary.artifacts['run_directory']}")
+    if summary.paired_comparison_summary:
+        paired = summary.paired_comparison_summary
+        print(
+            "  Paired outcomes: "
+            f"{paired['wins']} wins, {paired['ties']} ties, "
+            f"{paired['regressions']} regressions"
+        )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = create_parser()
     args = parser.parse_args(argv)
@@ -107,18 +156,47 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     elif args.command == "run":
-        print(f"Running system '{args.system}' on {args.dataset}:{args.split} (limit={args.limit})...")
-        print("Note: Execution will be available upon Milestone 7/13 completion.")
-        return 0
+        return _handle_run_experiment(
+            config_path=args.config,
+            systems=[args.system],
+            dataset=args.dataset,
+            split=args.split,
+            limit=args.limit,
+            seed=args.seed,
+        )
 
     elif args.command == "run-paired":
-        print(f"Running paired benchmark on {args.dataset}:{args.split} (limit={args.limit}, seed={args.seed})...")
-        print("Note: Paired experiment runner will be executed in Milestone 15.")
-        return 0
+        return _handle_run_experiment(
+            config_path=args.config,
+            systems=["standard", "agentic"],
+            dataset=args.dataset,
+            split=args.split,
+            limit=args.limit,
+            seed=args.seed,
+        )
 
     elif args.command == "evaluate":
-        print(f"Evaluating results in {args.results_dir} for {args.dataset}:{args.split}...")
-        print("Note: Evaluation and report generation will be executed in Milestone 16.")
+        try:
+            from rag_benchmark.evaluation.report import (
+                evaluate_saved_experiment,
+                find_experiment_directory,
+            )
+
+            experiment_dir = find_experiment_directory(
+                args.results_dir,
+                dataset_name=args.dataset,
+                split=args.split,
+                experiment_id=args.experiment_id,
+            )
+            result = evaluate_saved_experiment(experiment_dir)
+        except Exception as exc:
+            print(f"Evaluation failed: {exc}", file=sys.stderr)
+            return 1
+        print(f"Evaluation complete: {result['experiment_id']}")
+        print(f"  Report: {result['report']}")
+        for plot_path in result["plots"].values():
+            print(f"  Plot: {plot_path}")
+        print(f"  Failed example/system records: {result['error_count']}")
         return 0
 
     return 0

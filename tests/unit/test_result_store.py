@@ -34,6 +34,29 @@ def test_jsonl_corrupt_file_raises_value_error(tmp_path: Path) -> None:
 
 
 @pytest.mark.unit
+def test_jsonl_writer_rejects_duplicate_example_system_results(tmp_path: Path) -> None:
+    result_file = tmp_path / "duplicate.jsonl"
+    with pytest.raises(ValueError, match="Duplicate result"):
+        write_jsonl(
+            result_file,
+            [
+                {"example_id": "e1", "system_name": "standard"},
+                {"example_id": "e1", "system_name": "standard"},
+            ],
+        )
+    assert not result_file.exists()
+
+
+@pytest.mark.unit
+def test_jsonl_reader_requires_object_records(tmp_path: Path) -> None:
+    invalid_file = tmp_path / "non_object.jsonl"
+    invalid_file.write_text("[]\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="must be an object"):
+        read_jsonl(invalid_file)
+
+
+@pytest.mark.unit
 def test_csv_writing(tmp_path: Path) -> None:
     csv_file = tmp_path / "summary.csv"
     rows = [
@@ -49,3 +72,12 @@ def test_csv_writing(tmp_path: Path) -> None:
         assert len(reader) == 2
         assert reader[0]["system"] == "standard"
         assert float(reader[1]["em"]) == 0.78
+
+
+@pytest.mark.unit
+def test_csv_writer_writes_header_for_empty_rows_when_requested(tmp_path: Path) -> None:
+    csv_file = tmp_path / "empty.csv"
+
+    write_csv(csv_file, [], fieldnames=["system", "em"])
+
+    assert csv_file.read_text(encoding="utf-8").strip() == "system,em"

@@ -45,7 +45,7 @@ def test_plan_question_supported_types(
         ]
     )
 
-    plan = plan_question("Sample question?", llm, max_sub_questions=6)
+    plan = plan_question("Sample question?", llm, max_sub_questions=3)
     assert plan.question_type == expected_type
     assert plan.sub_questions == sub_questions
     assert plan.reasoning_note == "Operational decomposition."
@@ -80,7 +80,7 @@ def test_plan_question_deduplicates_and_enforces_limits() -> None:
             }
         ]
     )
-    lookup_plan = plan_question("Simple question?", lookup_llm, max_sub_questions=6)
+    lookup_plan = plan_question("Simple question?", lookup_llm, max_sub_questions=3)
     assert lookup_plan.sub_questions == ["Simple question?"]
 
 

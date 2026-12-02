@@ -314,7 +314,7 @@ class QuestionPlan:
 
     Attributes:
         question_type: Categorization of the question.
-        sub_questions: List of focused sub-questions (max configured count, e.g. 6).
+        sub_questions: List of focused sub-questions (max configured count, e.g. 3).
         reasoning_note: Brief operational rationale (no chain-of-thought).
     """
 
@@ -627,8 +627,8 @@ class ExperimentSummary:
     model_id: str
     embedding_model_id: str
     sample_example_ids: list[str]
-    standard_metrics_summary: dict[str, float]
-    agentic_metrics_summary: dict[str, float]
+    standard_metrics_summary: dict[str, Any]
+    agentic_metrics_summary: dict[str, Any]
     paired_comparison_summary: dict[str, Any]
     artifacts: dict[str, str] = field(default_factory=dict)
 

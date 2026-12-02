@@ -64,7 +64,7 @@ def test_agentic_rag_pipeline_wiring(
     """Verify Agentic RAG multi-step bounded loop coordination."""
 
     # Mock planner function returning structured plan
-    def mock_planner(question: str, llm: FakeLLMClient, max_sub_questions: int = 6) -> QuestionPlan:
+    def mock_planner(question: str, llm: FakeLLMClient, max_sub_questions: int = 3) -> QuestionPlan:
         return QuestionPlan(
             question_type=QuestionType.COMPARISON,
             sub_questions=[

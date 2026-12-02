@@ -36,7 +36,7 @@ standard_rag:
 agentic_rag:
   top_k: 5
   max_rounds: 3
-  max_sub_questions: 6
+  max_sub_questions: 3
   max_llm_calls: 10
 
 evaluation:

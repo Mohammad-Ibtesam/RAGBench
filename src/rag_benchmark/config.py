@@ -71,7 +71,7 @@ class StandardRAGConfig:
 class AgenticRAGConfig:
     top_k: int = 5
     max_rounds: int = 3
-    max_sub_questions: int = 6
+    max_sub_questions: int = 3
     max_llm_calls: int = 10
 
 
@@ -223,7 +223,7 @@ def load_config(path: str | Path | None = None) -> AppConfig:
     agentic_rag = AgenticRAGConfig(
         top_k=int(agent_data.get("top_k", 5)),
         max_rounds=int(agent_data.get("max_rounds", 3)),
-        max_sub_questions=int(agent_data.get("max_sub_questions", 6)),
+        max_sub_questions=int(agent_data.get("max_sub_questions", 3)),
         max_llm_calls=int(agent_data.get("max_llm_calls", 10)),
     )
 

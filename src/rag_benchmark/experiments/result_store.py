@@ -9,8 +9,49 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 from pathlib import Path
+import tempfile
 from typing import Any
+
+
+def _atomic_write(path: Path, writer: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            newline="",
+            dir=path.parent,
+            prefix=f".{path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as file:
+            temp_path = Path(file.name)
+            writer(file)
+            file.flush()
+            os.fsync(file.fileno())
+        os.replace(temp_path, path)
+    finally:
+        if temp_path is not None and temp_path.exists():
+            temp_path.unlink()
+
+
+def _validate_unique_run_records(records: list[dict[str, Any]]) -> None:
+    seen: set[tuple[str, str]] = set()
+    for index, record in enumerate(records):
+        example_id = record.get("example_id")
+        system_name = record.get("system_name")
+        if example_id is None or system_name is None:
+            continue
+        key = (str(example_id), str(system_name))
+        if key in seen:
+            raise ValueError(
+                f"Duplicate result for example_id {key[0]!r}, "
+                f"system_name {key[1]!r} at record {index}."
+            )
+        seen.add(key)
 
 
 def write_jsonl(path: Path | str, records: list[dict[str, Any]]) -> None:
@@ -20,11 +61,14 @@ def write_jsonl(path: Path | str, records: list[dict[str, Any]]) -> None:
         path: Destination file path.
         records: List of dictionaries to serialize.
     """
+    _validate_unique_run_records(records)
     file_path = Path(path)
-    file_path.parent.mkdir(parents=True, exist_ok=True)
-    with open(file_path, "w", encoding="utf-8") as f:
+
+    def write(file: Any) -> None:
         for record in records:
-            f.write(json.dumps(record, ensure_ascii=False) + "\n")
+            file.write(json.dumps(record, ensure_ascii=False, allow_nan=False) + "\n")
+
+    _atomic_write(file_path, write)
 
 
 def read_jsonl(path: Path | str) -> list[dict[str, Any]]:
@@ -50,11 +94,16 @@ def read_jsonl(path: Path | str) -> list[dict[str, Any]]:
             if not line_str:
                 continue
             try:
-                records.append(json.loads(line_str))
+                record = json.loads(line_str)
             except json.JSONDecodeError as err:
                 raise ValueError(
                     f"Corrupt JSON on line {line_num} of {file_path}: {err}"
                 ) from err
+            if not isinstance(record, dict):
+                raise ValueError(
+                    f"JSONL record on line {line_num} of {file_path} must be an object."
+                )
+            records.append(record)
     return records
 
 
@@ -70,10 +119,8 @@ def write_csv(
         rows: List of dictionary rows.
         fieldnames: Optional explicit column order. If None, derived from keys.
     """
-    if not rows:
+    if not rows and fieldnames is None:
         return
-    file_path = Path(path)
-    file_path.parent.mkdir(parents=True, exist_ok=True)
 
     if fieldnames is None:
         # Preserve order of insertion across all rows
@@ -86,7 +133,11 @@ def write_csv(
                     derived.append(k)
         fieldnames = derived
 
-    with open(file_path, "w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=fieldnames, extrasaction="ignore")
+    file_path = Path(path)
+
+    def write(file: Any) -> None:
+        writer = csv.DictWriter(file, fieldnames=fieldnames, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(rows)
+
+    _atomic_write(file_path, write)
