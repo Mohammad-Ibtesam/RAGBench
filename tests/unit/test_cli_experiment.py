@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -96,3 +97,56 @@ def test_run_cli_failure_redacts_api_key(
     assert exit_code == 1
     assert "private-cli-key" not in output
     assert "[REDACTED]" in output
+
+
+@pytest.mark.unit
+def test_evaluate_cli_resolves_saved_run_and_reports_artifacts(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    from rag_benchmark.evaluation import report
+
+    captured: dict[str, Any] = {}
+    monkeypatch.setattr(
+        report,
+        "find_experiment_directory",
+        lambda path, **kwargs: captured.update(path=path, **kwargs) or Path("results/run-a"),
+    )
+    monkeypatch.setattr(
+        report,
+        "evaluate_saved_experiment",
+        lambda path: {
+            "experiment_id": "run-a",
+            "report": "results/run-a/report.md",
+            "plots": {
+                "quality": "results/run-a/answer_quality.png",
+                "efficiency": "results/run-a/efficiency.png",
+            },
+            "error_count": 0,
+        },
+    )
+
+    exit_code = cli.main(
+        [
+            "evaluate",
+            "--results-dir",
+            "results",
+            "--dataset",
+            "hotpotqa",
+            "--split",
+            "dev",
+            "--experiment-id",
+            "run-a",
+        ]
+    )
+
+    assert exit_code == 0
+    assert captured == {
+        "path": "results",
+        "dataset_name": "hotpotqa",
+        "split": "dev",
+        "experiment_id": "run-a",
+    }
+    output = capsys.readouterr().out
+    assert "Evaluation complete: run-a" in output
+    assert "report.md" in output

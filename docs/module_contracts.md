@@ -194,9 +194,12 @@ This document provides the complete public contract specifications for all modul
 
 - **Purpose:** Computes paired statistical significance and generates publication figures.
 - **Public Functions:**
-  - `paired_bootstrap_ci(standard_scores, agentic_scores, num_bootstrap=1000, seed=42) -> dict`
+  - `paired_bootstrap_ci(standard_scores, agentic_scores, num_bootstrap=1000, seed=42, confidence_level=0.95) -> dict`
   - `mcnemar_test(standard_correct, agentic_correct) -> dict`
   - `compare_paired_runs(standard_results, agentic_results, examples) -> dict`
   - `generate_answer_quality_plot(summary_data, output_path)`
   - `generate_efficiency_plot(summary_data, output_path)`
   - `generate_per_question_outcomes_plot(comparison_data, output_path)`
+- **Statistical methods:** Bootstrap samples are paired by example index; interval endpoints are percentile quantiles with linear interpolation. The bootstrap tail probability is a two-sided centered-bootstrap approximation. McNemar reports the continuity-corrected statistic and exact two-sided binomial p-value over discordant pairs.
+- **Saved-run report:** `evaluate_saved_experiment(experiment_dir)` reads the M15 manifest, JSONL, summary CSV, and paired CSV; validates exact paired coverage against the persisted sample; and writes `answer_quality.png`, `efficiency.png`, `per_question_outcomes.png`, `statistical_analysis.json`, and `report.md`. It does not call an LLM or reload data/models.
+- **Experiment selection:** `find_experiment_directory(results_dir, dataset_name, split, experiment_id)` rejects ambiguous results-root selection rather than silently analyzing an arbitrary run.

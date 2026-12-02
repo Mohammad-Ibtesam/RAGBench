@@ -6,6 +6,7 @@ from typing import Any
 
 from rag_benchmark.evaluation.answer_metrics import exact_match_score, f1_score
 from rag_benchmark.evaluation.retrieval_metrics import supporting_fact_metrics
+from rag_benchmark.evaluation.statistics import mcnemar_test, paired_bootstrap_ci
 from rag_benchmark.schemas import (
     BenchmarkExample,
     PairedComparisonResult,
@@ -53,6 +54,9 @@ def compare_paired_runs(
     standard_results: list[RAGRunResult],
     agentic_results: list[RAGRunResult],
     examples: list[BenchmarkExample],
+    *,
+    num_bootstrap: int = 1000,
+    seed: int = 42,
 ) -> dict[str, Any]:
     """Align results strictly by ID and compare both systems against gold data.
 
@@ -188,4 +192,26 @@ def compare_paired_runs(
             for metric, values in support_metrics.items()
         },
     }
-    return {"paired_records": records, "summary": summary}
+    statistical_tests = {
+        "exact_match_bootstrap": paired_bootstrap_ci(
+            [record.standard_em for record in records],
+            [record.agentic_em for record in records],
+            num_bootstrap=num_bootstrap,
+            seed=seed,
+        ),
+        "f1_bootstrap": paired_bootstrap_ci(
+            [record.standard_f1 for record in records],
+            [record.agentic_f1 for record in records],
+            num_bootstrap=num_bootstrap,
+            seed=seed,
+        ),
+        "exact_match_mcnemar": mcnemar_test(
+            [record.standard_em == 1.0 for record in records],
+            [record.agentic_em == 1.0 for record in records],
+        ),
+    }
+    return {
+        "paired_records": records,
+        "summary": summary,
+        "statistical_tests": statistical_tests,
+    }

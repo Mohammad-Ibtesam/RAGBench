@@ -61,7 +61,8 @@ def test_compare_paired_runs_scores_best_gold_and_reports_outcomes() -> None:
     assert result["summary"]["standard_supporting_fact_recall_mean"] == 0.25
     assert result["summary"]["agentic_supporting_fact_recall_mean"] == 0.5
     assert result["summary"]["agentic_supporting_fact_precision_mean"] == 0.5
-    assert "statistical_tests" not in result
+    assert result["statistical_tests"]["exact_match_mcnemar"]["discordant_pairs"] == 1
+    assert "f1_bootstrap" in result["statistical_tests"]
 
 
 @pytest.mark.unit

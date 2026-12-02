@@ -3,12 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from rag_benchmark.evaluation.plots import (
-    generate_answer_quality_plot,
-    generate_efficiency_plot,
-    generate_per_question_outcomes_plot,
-)
-from rag_benchmark.evaluation.statistics import mcnemar_test, paired_bootstrap_ci
+
 from rag_benchmark.llm.base import LLMClient
 from rag_benchmark.llm.fake import FakeLLMClient
 from rag_benchmark.llm.groq_client import GroqClient
@@ -46,18 +41,3 @@ def test_llm_client_protocol_conformance() -> None:
 
     groq_client = GroqClient(api_key="gsk_dummy_test_key")
     assert isinstance(groq_client, LLMClient)
-
-
-@pytest.mark.unit
-def test_remaining_milestone_stubs_raise_not_implemented() -> None:
-    """Verify that M16 analysis and visualization functions remain explicit stubs."""
-    with pytest.raises(NotImplementedError, match="M16 not implemented yet"):
-        paired_bootstrap_ci([1.0], [1.0])
-    with pytest.raises(NotImplementedError, match="M16 not implemented yet"):
-        mcnemar_test([True], [True])
-    with pytest.raises(NotImplementedError, match="M16 not implemented yet"):
-        generate_answer_quality_plot({}, "out.png")
-    with pytest.raises(NotImplementedError, match="M16 not implemented yet"):
-        generate_efficiency_plot({}, "out.png")
-    with pytest.raises(NotImplementedError, match="M16 not implemented yet"):
-        generate_per_question_outcomes_plot([], "out.png")

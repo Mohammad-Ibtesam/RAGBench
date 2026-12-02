@@ -69,6 +69,12 @@ def create_parser() -> argparse.ArgumentParser:
     eval_parser.add_argument("--dataset", type=str, default="hotpotqa")
     eval_parser.add_argument("--split", type=str, default="dev")
     eval_parser.add_argument("--results-dir", type=str, default="results")
+    eval_parser.add_argument(
+        "--experiment-id",
+        type=str,
+        default=None,
+        help="Experiment ID when results-dir contains multiple matching runs",
+    )
 
     return parser
 
@@ -170,8 +176,27 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     elif args.command == "evaluate":
-        print(f"Evaluating results in {args.results_dir} for {args.dataset}:{args.split}...")
-        print("Note: Evaluation and report generation will be executed in Milestone 16.")
+        try:
+            from rag_benchmark.evaluation.report import (
+                evaluate_saved_experiment,
+                find_experiment_directory,
+            )
+
+            experiment_dir = find_experiment_directory(
+                args.results_dir,
+                dataset_name=args.dataset,
+                split=args.split,
+                experiment_id=args.experiment_id,
+            )
+            result = evaluate_saved_experiment(experiment_dir)
+        except Exception as exc:
+            print(f"Evaluation failed: {exc}", file=sys.stderr)
+            return 1
+        print(f"Evaluation complete: {result['experiment_id']}")
+        print(f"  Report: {result['report']}")
+        for plot_path in result["plots"].values():
+            print(f"  Plot: {plot_path}")
+        print(f"  Failed example/system records: {result['error_count']}")
         return 0
 
     return 0
