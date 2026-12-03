@@ -83,13 +83,13 @@ This document provides the complete public contract specifications for all modul
 
 ## 7. LLM Provider Abstraction (`rag_benchmark.llm`) — Milestone 6
 
-- **Purpose:** Provider-agnostic LLM client interface, offline fake, and Groq adapter.
+- **Purpose:** Provider-agnostic LLM client interface, offline fake, and local Ollama adapter.
 - **Public Protocol & Classes:**
   - `class LLMClient(Protocol)`: `generate(messages, temperature, response_schema) -> LLMResponse`
   - `FakeLLMClient`: Records calls, returns canned responses, validates JSON schema.
-  - `GroqClient`: Production adapter for Groq API with bounded retries and token accounting.
+  - `OllamaClient`: Local adapter for Ollama chat API with bounded retries and token accounting.
   - Exceptions: `LLMError`, `LLMTimeoutError`, `LLMRateLimitError`, `LLMAuthenticationError`, `LLMResponseFormatError`.
-- **Implementation Boundary:** LLM communication only. Never exposes or logs `GROQ_API_KEY`.
+- **Implementation Boundary:** LLM communication only; generation requests stay on the configured Ollama endpoint.
 
 ---
 
@@ -184,9 +184,9 @@ This document provides the complete public contract specifications for all modul
   - `read_jsonl(path) -> list[dict]`
   - `write_csv(path, rows, fieldnames)`
 - **Sample contract:** Uses `dataset.sample_limit` and `dataset.sample_seed`, selecting once from unique example IDs and rejecting an undersized source pool rather than silently running fewer questions. Both systems receive each selected example's `QuestionInput`, never its evaluation annotations.
-- **Artifacts:** Each run creates a unique directory under `experiment.results_dir` containing `manifest.json`, `per_example_results.jsonl`, and `summary.csv`; paired runs also write `paired_comparison.csv`. The manifest records exact sample IDs, effective config (excluding credentials), model/provider and generation settings, embedding model, prompt-source fingerprints, and a candidate-passage-pool fingerprint.
+- **Artifacts:** Each run creates a unique directory under `experiment.results_dir` containing `manifest.json`, `per_example_results.jsonl`, and `summary.csv`; paired runs also write `paired_comparison.csv`. The manifest records exact sample IDs, effective config, model/provider and generation settings, embedding model, prompt-source fingerprints, and a candidate-passage-pool fingerprint.
 - **Failure safety:** Result files use atomic replacement; duplicate `(example_id, system_name)` records are rejected. The runner does not overwrite or resume an existing run directory, and per-example pipeline exceptions are persisted as failed records while remaining examples continue.
-- **Dependency injection:** `pipeline_overrides` can supply fake/test pipelines to `run_experiment`; production construction shares one retriever, embedding cache, and Groq client between selected systems.
+- **Dependency injection:** `pipeline_overrides` can supply fake/test pipelines to `run_experiment`; production construction shares one retriever, embedding cache, and Ollama client between selected systems.
 
 ---
 

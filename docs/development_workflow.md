@@ -67,7 +67,7 @@ Verify that:
 | **M3** | Embedding Model | `retrieval/embeddings.py` | MiniLM CPU adapter, batching, fake model passes dimension checks |
 | **M4** | Cache & Cosine Search | `retrieval/cache.py` | NumPy cosine ranking, disk cache round-trip, tie-breaking |
 | **M5** | Shared Retriever | `retrieval/retriever.py` | Question candidate pool isolation strictly enforced |
-| **M6** | LLM Provider & Groq | `llm/groq_client.py` | Mocked API calls, retry handling, token accounting, secret protection |
+| **M6** | LLM Provider & Ollama | `llm/ollama_client.py` | Mocked local API calls, retry handling, token accounting |
 | **M7** | Standard RAG | `standard_rag/pipeline.py` | Exactly 1 retrieval ($k=5$) and 1 generation call |
 | **M8** | Agent Planner | `agentic_rag/planner.py` | Structured JSON plan, max 3 sub-questions, no chain-of-thought |
 | **M9** | Evidence Checker | `agentic_rag/evidence_checker.py` | Distinguishes evidence presence from factual sufficiency |

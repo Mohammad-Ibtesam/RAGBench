@@ -16,7 +16,7 @@ Does evidence-driven iterative retrieval improve answer correctness over single-
 1. **Question-Specific Candidate Passages:**
    Retrieval is strictly restricted to each question's provided candidate articles and distractors from the HotpotQA dataset. There is **no full-Wikipedia download** or cross-question passage leakage.
 2. **Shared Infrastructure:**
-   Both systems share identical candidate passage normalization, embedding models (`sentence-transformers/all-MiniLM-L6-v2`), NumPy cosine similarity ranking, generation provider (`Groq`), and evaluation scoring.
+   Both systems share identical candidate passage normalization, embedding models (`sentence-transformers/all-MiniLM-L6-v2`), NumPy cosine similarity ranking, generation provider (local Ollama), and evaluation scoring.
 3. **Plain Python Orchestration:**
    Agentic RAG is implemented as readable, deterministic Python functions coordinating a bounded loop, without heavy external orchestration frameworks like LangGraph.
 4. **Leakage Prevention:**
@@ -52,7 +52,7 @@ Does evidence-driven iterative retrieval improve answer correctness over single-
 │       ├── cli.py               # CLI interface
 │       ├── ingestion/           # HotpotQA loader & passage normalizer
 │       ├── retrieval/           # Embedding models, vector cache, shared retriever
-│       ├── llm/                 # Provider-neutral LLMClient, fakes, Groq adapter
+│       ├── llm/                 # Provider-neutral LLMClient, fakes, Ollama adapter
 │       ├── standard_rag/        # Single-pass pipeline & prompts
 │       ├── agentic_rag/         # Planner, checker, rewriter, synthesizer, verifier
 │       ├── evaluation/          # EM, F1, supporting-fact, bootstrap CI, McNemar
@@ -80,24 +80,27 @@ pip install -e ".[dev]"
 ```
 
 ### Environment Configuration
-Copy `.env.example` to `.env`:
+Install Ollama, download the model, and start its local service:
 ```bash
-cp .env.example .env
+ollama pull gemma4:12b
+ollama serve
 ```
-Edit `.env` to configure your Groq API key:
+
+RAGBench connects to `http://localhost:11434` by default. The CLI reads
+overrides from the process environment (or the `llm` section in your YAML
+config); set these if you use a non-default model or endpoint:
 ```env
-GROQ_API_KEY=gsk_your_groq_api_key_here
-GROQ_MODEL=openai/gpt-oss-120b
-HOTPOTQA_DEV_PATH=data/raw/hotpot_dev_distractor_v1.json
-EMBEDDING_CACHE_DIR=data/cache
-RESULTS_DIR=results
+OLLAMA_BASE_URL=http://localhost:11434
+OLLAMA_MODEL=gemma4:12b
 ```
+The base URL should be the Ollama root URL without `/v1`. The standalone
+RAGAS runner also loads these variables from a local `.env` file.
 
 ---
 
 ## 4. Running Offline Tests
 
-The default test suite runs completely offline without requiring Groq API credentials or model downloads:
+The default test suite runs completely offline without requiring a running Ollama service or model downloads:
 
 ```bash
 # Run all offline unit and integration tests
@@ -153,12 +156,20 @@ The benchmark measures:
 
 ## 7. Operational Notes and Dataset File
 
-Per `AGENTS.md`, the dataset file is expected at `data/raw/hotpot_dev_distractor_v1.json`.
-Antigravity does not automatically download external files. In offline testing or when the full file is absent, synthetic fixtures (`tests/fixtures/hotpotqa_tiny.json`) provide schema-identical testing.
+The official HotpotQA dev file is expected at `data/raw/hotpot_dev_distractor_v1.json`. It is not bundled or downloaded automatically. If it is stored elsewhere, set `HOTPOTQA_DEV_PATH` to its path before running an experiment.
+
+For a local data-loading smoke test only, the repository includes a two-example schema-faithful fixture. In PowerShell:
+
+```powershell
+$env:HOTPOTQA_DEV_PATH = "tests\fixtures\hotpotqa_tiny.json"
+python -m rag_benchmark.cli validate
+```
+
+The fixture is not a substitute for the official 250-example benchmark. Without the official dataset file, experiment commands using the default path will fail explicitly rather than silently switching datasets.
 
 Each invocation writes to a new, uniquely named directory under `results/` (or the configured results directory). It contains a manifest with the selected example IDs and reproducibility fingerprints, one JSONL record per example/system, and a CSV system summary. Paired runs also include per-example paired comparisons. Existing run directories are never overwritten; failed examples are recorded and the remaining sample continues.
 
-The `evaluate` command reads only the saved manifest, JSONL, and CSV files. It validates that the complete paired sample is present, then regenerates `answer_quality.png`, `efficiency.png`, `per_question_outcomes.png`, `statistical_analysis.json`, and `report.md` without Groq calls, embeddings, or dataset reloads. If a results directory contains multiple matching experiments, pass `--experiment-id`; the CLI will not silently choose one.
+The `evaluate` command reads only the saved manifest, JSONL, and CSV files. It validates that the complete paired sample is present, then regenerates `answer_quality.png`, `efficiency.png`, `per_question_outcomes.png`, `statistical_analysis.json`, and `report.md` without LLM calls, embeddings, or dataset reloads. If a results directory contains multiple matching experiments, pass `--experiment-id`; the CLI will not silently choose one.
 
 ---
 
@@ -181,4 +192,4 @@ The optional RAGAS workflow is independent of the benchmark pipelines. It accept
    .venv/bin/python run_ragas_evaluation.py ragas_data/agentic_ragas.json
    ```
 
-Install the optional dependencies with `.venv/bin/python -m pip install -r ragas-requirements.txt`. The RAGAS runner uses Groq for evaluation and loads `sentence-transformers/all-MiniLM-L6-v2` locally on CPU by default; `GROQ_API_KEY`, `GROQ_MODEL`, and `RAGAS_EMBEDDING_MODEL` can be set in the environment or `.env`. The exporter itself uses only the Python standard library and does not require RAGAS, Groq, or model dependencies.
+Install the optional dependencies with `.venv/bin/python -m pip install -r ragas-requirements.txt`. The RAGAS runner uses the local Ollama OpenAI-compatible endpoint for evaluation and loads `sentence-transformers/all-MiniLM-L6-v2` locally on CPU by default; `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, and `RAGAS_EMBEDDING_MODEL` can be set in the environment or `.env`. Ensure Ollama is running and `gemma4:12b` is available before evaluating. The exporter itself uses only the Python standard library and does not require RAGAS or model dependencies.

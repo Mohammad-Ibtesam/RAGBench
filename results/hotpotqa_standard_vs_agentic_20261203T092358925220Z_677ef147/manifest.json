@@ -1,0 +1,107 @@
+{
+  "experiment_id": "hotpotqa_standard_vs_agentic_20261203T092358925220Z_677ef147",
+  "timestamp": "2026-12-03T09:23:58.925220Z",
+  "status": "complete",
+  "dataset": {
+    "name": "hotpotqa",
+    "split": "dev"
+  },
+  "sample": {
+    "limit": 15,
+    "seed": 42,
+    "example_ids": [
+      "5ac2cdaa554299657fa29070",
+      "5a793bc95542994bb9456fc3",
+      "5a72d7b35542991f9a20c5be",
+      "5adf62d05542992d7e9f932d",
+      "5a85a3005542991dd0999e72",
+      "5a831fc955429954d2e2ec28",
+      "5a812d0555429938b61422e1",
+      "5a7b443c5542992d025e67ce",
+      "5adf34d35542993a75d26425",
+      "5a78bd515542990784727749",
+      "5adbf69c55429947ff173871",
+      "5adf53dc5542995534e8c791",
+      "5ae788fa55429952e35ea964",
+      "5abb342055429966062416e8",
+      "5a776b82554299373536026f"
+    ]
+  },
+  "systems": [
+    "standard",
+    "agentic"
+  ],
+  "provider": "ollama",
+  "model_id": "gemma4:12b",
+  "generation_parameters": {
+    "temperature": 0.0
+  },
+  "embedding_model_id": "sentence-transformers/all-MiniLM-L6-v2",
+  "passage_pool_fingerprint": "04571cf671cd84461345aea4e8248aa05657f67e9193bb9b1be8012955069b9f",
+  "prompt_versions": {
+    "standard": "5355f37e4d834d17714cdddef8705ccfe0da5727fccd18405c09091b6139fab6",
+    "agentic": "7849be4ec44870ee87e9d8bb84c35f08d99f885e59e6b0b07ee34b519ddb629e"
+  },
+  "config": {
+    "experiment": {
+      "name": "hotpotqa_standard_vs_agentic",
+      "seed": 42,
+      "sample_size": 15,
+      "results_dir": "results"
+    },
+    "dataset": {
+      "name": "hotpotqa",
+      "split": "dev",
+      "file_path": "data/raw/hotpot_dev_distractor_v1.json",
+      "sample_limit": 15,
+      "sample_seed": 42
+    },
+    "retrieval": {
+      "embedding_model_id": "sentence-transformers/all-MiniLM-L6-v2",
+      "cache_dir": "data/cache",
+      "similarity_metric": "cosine",
+      "batch_size": 32,
+      "device": "cpu"
+    },
+    "llm": {
+      "provider": "ollama",
+      "model": "gemma4:12b",
+      "base_url": "http://localhost:11434",
+      "temperature": 0.0,
+      "max_retries": 3,
+      "timeout_seconds": 60.0
+    },
+    "standard_rag": {
+      "top_k": 5,
+      "max_retrieval_calls": 1,
+      "max_generation_calls": 1
+    },
+    "agentic_rag": {
+      "top_k": 5,
+      "max_rounds": 3,
+      "max_sub_questions": 3,
+      "max_llm_calls": 10
+    },
+    "evaluation": {
+      "metrics": [
+        "exact_match",
+        "f1",
+        "supporting_fact_f1"
+      ],
+      "bootstrap_iterations": 1000,
+      "bootstrap_seed": 42,
+      "significance_level": 0.05
+    }
+  },
+  "error_count": 10,
+  "artifacts": {
+    "per_example_results": "results\\hotpotqa_standard_vs_agentic_20261203T092358925220Z_677ef147\\per_example_results.jsonl",
+    "summary": "results\\hotpotqa_standard_vs_agentic_20261203T092358925220Z_677ef147\\summary.csv",
+    "paired_comparison": "results\\hotpotqa_standard_vs_agentic_20261203T092358925220Z_677ef147\\paired_comparison.csv",
+    "report": "results\\hotpotqa_standard_vs_agentic_20261203T092358925220Z_677ef147\\report.md",
+    "statistical_analysis": "results\\hotpotqa_standard_vs_agentic_20261203T092358925220Z_677ef147\\statistical_analysis.json",
+    "answer_quality_plot": "results\\hotpotqa_standard_vs_agentic_20261203T092358925220Z_677ef147\\answer_quality.png",
+    "efficiency_plot": "results\\hotpotqa_standard_vs_agentic_20261203T092358925220Z_677ef147\\efficiency.png",
+    "per_question_outcomes_plot": "results\\hotpotqa_standard_vs_agentic_20261203T092358925220Z_677ef147\\per_question_outcomes.png"
+  }
+}

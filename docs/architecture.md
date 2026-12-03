@@ -28,7 +28,7 @@ graph TD
         CACHE["cache.py: EmbeddingCache (Local Vector Disk Cache)"]
         RANK["cache.py: rank_passages() (NumPy Cosine Similarity)"]
         RETR["retriever.py: DenseRetriever"]
-        LLM["llm: GroqClient (openai/gpt-oss-120b)"]
+        LLM["llm: OllamaClient (gemma4:12b, local)"]
         EMBED --> RETR
         CACHE --> RETR
         RANK --> RETR

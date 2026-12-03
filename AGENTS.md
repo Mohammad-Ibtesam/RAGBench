@@ -16,7 +16,7 @@ The contribution is the orchestration strategy, not model training. Do not fine-
 ### Non-goals for the first version
 
 - No general-purpose autonomous agent, browser, web search, external tools, SQL, or arbitrary code execution.
-- No local generative LLM, vLLM, CUDA, GPU requirement, LangChain, LangGraph, ChromaDB, RAGAS, dashboard, or web app in the initial implementation.
+- No vLLM, CUDA/GPU requirement, LangChain, LangGraph, ChromaDB, dashboard, or web app in the initial implementation.
 - No separate corpus/index or different model for the two systems.
 - No access to gold answers or supporting-fact labels from either answering pipeline.
 - No claim that Agentic RAG always wins. Report wins, ties, and regressions.
@@ -25,7 +25,7 @@ The contribution is the orchestration strategy, not model training. Do not fine-
 
 | Topic | Decision |
 |---|---|
-| Generation provider | Groq API |
+| Generation provider | Local Ollama |
 | Hardware | Intel i3-1215U, 16 GB RAM, no dedicated GPU |
 | Dataset rollout | HotpotQA first; other datasets only after the first end-to-end implementation passes |
 | Searchable corpus | Passages supplied inside each dataset example; no full-Wikipedia download |
@@ -47,14 +47,14 @@ The contribution is the orchestration strategy, not model training. Do not fine-
 | Agentic RAG retrieval | top-k = 5 per query; same retriever and candidate passages |
 | Agent retrieval budget | 3 retrieval rounds total: initial round + at most 2 targeted retries |
 | Agent sub-question limit | 3 |
-| Groq model | `openai/gpt-oss-120b` (primary; configurable) |
+| Ollama model | `gemma4:12b` (primary; configurable) |
 | Temperature | 0 where supported |
 | HotpotQA split | dev |
 | Sample size | 250 examples |
 | Sample seed | 42 |
 | Results | JSONL traces, CSV summaries, PNG plots, Markdown report |
 
-The primary model and sample size are confirmed below. Do not silently substitute another model. Before any substantial paid run, perform and report a 5–10-question smoke test so the project owner can inspect usage and cost.
+The primary model and sample size are confirmed below. Do not silently substitute another model. Before a full run, perform a 5–10-question smoke test to check local model behavior and runtime.
 
 ## 3. Key architecture decisions
 
@@ -75,9 +75,9 @@ Because each question has a small candidate set, do not add a persistent vector 
 
 Implement Agentic RAG as ordinary Python functions coordinated by a bounded loop. Do not use LangGraph initially. This makes the workflow easier to understand, test, and run on the available machine. Only introduce an orchestration framework if a concrete need is demonstrated and the project owner approves it.
 
-### 3.3 Groq is the only initial generation provider
+### 3.3 Ollama is the generation provider
 
-Implement a small Groq adapter behind a provider-neutral `LLMClient` interface. Read the API key from `GROQ_API_KEY`. Keep the model ID in configuration/environment, never hard-code a guessed model. Do not implement local generation or vLLM.
+Implement a small Ollama adapter behind a provider-neutral `LLMClient` interface. Use the local Ollama chat endpoint, configured with `OLLAMA_BASE_URL`; use `OLLAMA_MODEL` to override the configured model. The default model is `gemma4:12b`. Do not send generation requests to a hosted API.
 
 ### 3.4 Shared infrastructure
 
@@ -88,7 +88,7 @@ Both systems must use the same:
 - passage normalization and text preprocessing;
 - embedding model and embedding cache;
 - cosine similarity and retriever implementation;
-- Groq model and generation parameters;
+- Ollama model and generation parameters;
 - answer normalization and evaluation code.
 
 The intended treatment difference is orchestration: Agentic RAG may decompose and make multiple targeted retrieval calls. Log the extra cost transparently.
@@ -129,7 +129,7 @@ Create this structure unless an existing repository already has a sensible equiv
 │       │   ├── __init__.py
 │       │   ├── base.py
 │       │   ├── fake.py
-│       │   └── groq_client.py
+│       │   └── ollama_client.py
 │       ├── standard_rag/
 │       │   ├── __init__.py
 │       │   ├── prompts.py
@@ -228,7 +228,7 @@ At minimum:
 
 ## 6. Module-by-module implementation contract
 
-Each module must be implemented and tested independently before downstream integration. Unit tests must use fixtures/fakes, not real Groq calls or model downloads. For each milestone, Antigravity must report: files changed, interface delivered, tests run, pass/fail output, and any unresolved issue. Do not silently skip a failing gate.
+Each module must be implemented and tested independently before downstream integration. Unit tests must use fixtures/fakes, not real Ollama calls or model downloads. For each milestone, Antigravity must report: files changed, interface delivered, tests run, pass/fail output, and any unresolved issue. Do not silently skip a failing gate.
 
 ### M0 — Project scaffold and configuration
 
@@ -319,7 +319,7 @@ class EmbeddingModel(Protocol):
 - Empty input behavior.
 - Optional marked smoke test for real model; never part of default offline test suite.
 
-**Done when** embedding is testable without the retriever or Groq.
+**Done when** embedding is testable without the retriever or Ollama.
 
 ### M4 — Embedding cache and cosine search
 
@@ -365,14 +365,14 @@ class EmbeddingModel(Protocol):
 
 **Done when** both pipelines can import the exact same retriever.
 
-### M6 — LLM protocol, fake client, and Groq adapter
+### M6 — LLM protocol, fake client, and Ollama adapter
 
 **Responsibilities**
 - Define one provider-neutral `LLMClient` interface.
 - Implement text generation and structured JSON generation/validation.
 - Implement `FakeLLMClient` for deterministic tests.
-- Implement Groq as the first real provider adapter only.
-- Read `GROQ_API_KEY` from environment; read model ID from config/`GROQ_MODEL`.
+- Implement Ollama as the production provider adapter.
+- Read the endpoint from config/`OLLAMA_BASE_URL`; read model ID from config/`OLLAMA_MODEL`.
 - Capture model name, latency, and token usage when returned by provider.
 - Handle rate limits, transient errors, timeouts, and malformed output with bounded retries.
 
@@ -385,11 +385,10 @@ class LLMClient(Protocol):
 **Tests**
 - Fake client text and JSON responses.
 - JSON/schema validation and malformed response handling.
-- Mocked Groq success, timeout, rate limit, and authentication failure.
-- Ensure API key is never logged.
+- Mocked Ollama success, timeout, server unavailable, and malformed output.
 - Default tests make no network requests.
 
-**Done when** all downstream modules can use fake LLM and a manual Groq smoke test is documented.
+**Done when** all downstream modules can use fake LLM and local Ollama setup is documented.
 
 ### M7 — Standard RAG pipeline
 
@@ -561,7 +560,7 @@ class LLMClient(Protocol):
 - Efficiency aggregation.
 - Missing/duplicate paired examples rejected.
 
-**Done when** a tiny fixture produces known metrics without Groq/network.
+**Done when** a tiny fixture produces known metrics without Ollama/network.
 
 ### M15 — Experiment runner and result persistence
 
@@ -621,7 +620,7 @@ For every paired run:
 2. Use exactly the same candidate passages for each example.
 3. Use the same passage normalization and embedding model.
 4. Use the same cosine-similarity retriever and per-query k.
-5. Use the same Groq model and generation parameters.
+5. Use the same Ollama model and generation parameters.
 6. Use the same answer-scoring code.
 7. Keep gold answers, supporting facts, and labels out of prompts, runtime state, retrieval metadata, and query planning.
 8. Agentic RAG may perform multiple searches; report total searches, unique passages, tokens, and latency rather than hiding the additional budget.
@@ -652,12 +651,12 @@ Add these only after HotpotQA end-to-end tests and initial experiment pass.
 
 The machine is an Intel i3-1215U with 16 GB RAM and no dedicated GPU.
 
-- Do not install/configure CUDA, vLLM, GPU-only packages, or local generative models.
-- Use Groq for generation; CPU MiniLM embeddings are acceptable. Load lazily and batch to control RAM use.
-- Keep dependencies minimal. Likely dependencies: `numpy`, `sentence-transformers`, official Groq Python SDK, `python-dotenv` (optional), `pytest`, `pandas`, and `matplotlib`. Verify compatibility before pinning versions.
+- Do not install/configure CUDA, vLLM, or GPU-only packages.
+- Use Ollama for local generation; CPU MiniLM embeddings are acceptable. Load lazily and batch to control RAM use.
+- Keep dependencies minimal. Likely dependencies: `numpy`, `sentence-transformers`, `httpx`, `python-dotenv` (optional), `pytest`, `pandas`, and `matplotlib`. Verify compatibility before pinning versions.
 - Do not add LangChain, LangGraph, ChromaDB, RAGAS, or a web framework to v1 without a concrete justification.
-- Use `.env` locally if convenient, but ignore it in git. `.env.example` contains placeholder values only.
-- Estimate Groq calls/tokens with a 5–10-question smoke test before the 250-example run. Show the smoke-test usage and cost estimate to the project owner before proceeding with the full sample.
+- The CLI reads `OLLAMA_BASE_URL` and `OLLAMA_MODEL` from the process environment; the standalone RAGAS runner also loads a local `.env` file. Do not add credentials for hosted generation APIs.
+- Check Ollama call/token reporting and local runtime with a 5–10-question smoke test before the 250-example run.
 
 ## 10. Logging and result schema
 
@@ -665,7 +664,7 @@ Save raw runs as JSONL, one record per example and system. Log at minimum:
 
 - experiment ID, timestamp, system, dataset, split, example ID;
 - question or a stable question identifier;
-- Groq provider/model ID and generation parameters;
+- Ollama provider/model ID and generation parameters;
 - embedding model ID and passage-pool fingerprint;
 - final answer and cited passage IDs;
 - every retrieval query, returned passage IDs, ranks/scores, and round number;
@@ -709,7 +708,7 @@ Complete in this order. Do not move to the next milestone until the current gate
 | 3 | Embedding interface + fake | Fake tests pass; optional CPU smoke test documented |
 | 4 | Embedding cache + cosine ranking | Known-vector ranking/cache tests pass |
 | 5 | Shared retriever | Same-example candidate restriction tests pass |
-| 6 | LLM protocol, fake, Groq adapter | Mocked provider tests pass; no API in default suite |
+| 6 | LLM protocol, fake, Ollama adapter | Mocked provider tests pass; no API in default suite |
 | 7 | Standard RAG | Exactly one retrieval and one generation call |
 | 8 | Planner | Structured plan tests pass independently |
 | 9 | Evidence checker + query rewriter | Missing-evidence retry test passes with fakes |
@@ -718,7 +717,7 @@ Complete in this order. Do not move to the next milestone until the current gate
 | 12 | Evaluation metrics | Fixture scores and paired alignment pass |
 | 13 | Runner + result persistence | Tiny offline paired run writes JSONL/CSV |
 | 14 | Analysis + plots + report | Statistical and artifact tests pass |
-| 15 | Groq smoke test + fixed HotpotQA sample | Small real run is reproducible and costs/usage logged |
+| 15 | Ollama smoke test + fixed HotpotQA sample | Small local run is reproducible and usage is logged |
 
 ### Required test commands
 
@@ -730,7 +729,7 @@ pytest tests/integration -q
 pytest -q
 ```
 
-The default suite must run offline. Mark real-model download tests, Groq API tests, and full dataset runs separately.
+The default suite must run offline. Mark real-model download tests, Ollama service tests, and full dataset runs separately.
 
 ## 14. CLI and developer experience
 
@@ -764,7 +763,7 @@ Adjust exact syntax to the implementation, but retain equivalent capabilities. E
 README must explain:
 
 - project purpose and architecture;
-- installation and Groq environment setup;
+- installation and local Ollama environment setup;
 - expected HotpotQA dev file path and schema;
 - that retrieval uses each question's supplied candidate passages, not full Wikipedia;
 - how to prepare passage embeddings and run each system;
@@ -777,14 +776,14 @@ README must explain:
 
 The project owner has confirmed:
 
-- **Groq primary model:** `openai/gpt-oss-120b` for both Standard RAG and Agentic RAG. Keep the model ID configurable, but use this exact ID by default. Do not silently switch models.
+- **Ollama primary model:** `gemma4:12b` for both Standard RAG and Agentic RAG. Keep the model ID configurable, but use this exact ID by default. Do not silently switch models.
 - **Sample:** exactly 250 HotpotQA dev examples by default, selected deterministically with seed 42. Smaller limits remain available for smoke tests.
 - **Report:** Markdown (`report.md`) with PNG graphs and CSV/JSONL data. Do not add PDF generation unless requested.
 - **Ambiguity policy for later AmbigQA support:** return separate answers for all plausible interpretations supported by evidence; clearly label interpretations and abstain where evidence is insufficient.
 
 **One operational input remains:** the local path to the HotpotQA dev dataset file. If it is not yet available, Antigravity must continue with a tiny schema-faithful fixture and document the expected path. Do not download data automatically or block scaffold/module work on this input.
 
-The primary Groq model is selected based on the current Groq production-model listing. It offers a larger model for reasoning-heavy planner/evidence/verifier tasks; keep the model configurable so a separately approved smaller-model experiment can be run later. Before the 250-example experiment, execute a 5–10-example smoke test and present usage/cost information.
+The primary local model is `gemma4:12b`; install it with Ollama before running experiments. Before the 250-example experiment, execute a 5–10-example smoke test and review runtime and output quality.
 
 ## 17. Instructions to Antigravity
 
@@ -793,9 +792,9 @@ The primary Groq model is selected based on the current Groq production-model li
 - For each module, first define the public interface and tests, then implement the smallest working version.
 - Run its unit tests before integrating it with another module.
 - Use dependency injection for retriever, embeddings, and LLM so every module can be tested with fakes.
-- Do not make real Groq calls in unit tests.
+- Do not make real Ollama calls in unit tests.
 - After each milestone, report changed files, interfaces, tests run, test results, and next milestone. Stop if a gate fails and fix it before continuing.
-- Do not silently change dataset scope, retrieval policy, model (`openai/gpt-oss-120b` by default), sample size (250 by default), or evaluation method.
+- Do not silently change dataset scope, retrieval policy, model (`gemma4:12b` by default), sample size (250 by default), or evaluation method.
 - Never claim experimental success until paired runs are complete and metrics are generated from saved outputs.
 
 ---
