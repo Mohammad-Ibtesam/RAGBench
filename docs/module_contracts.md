@@ -108,7 +108,7 @@ This document provides the complete public contract specifications for all modul
 
 - **Purpose:** Classifies question type and decomposes into focused sub-questions.
 - **Public Functions:**
-  - `plan_question(question: str, llm: LLMClient, max_sub_questions: int = 6) -> QuestionPlan`
+  - `plan_question(question: str, llm: LLMClient, max_sub_questions: int = 3) -> QuestionPlan`
 - **Output Schema:** `QuestionPlan` with `question_type`, `sub_questions`, and `reasoning_note`.
 - **Implementation Boundary:** Structured planning only. Does not execute retrieval.
 
@@ -155,7 +155,7 @@ This document provides the complete public contract specifications for all modul
 
 - **Purpose:** Coordinates the full iterative Agentic RAG cycle in a bounded Python loop.
 - **Public Class:**
-  - `AgenticRAGPipeline`: `__init__(retriever, llm, max_rounds=3, max_sub_questions=6, k=5, max_llm_calls=10)`, `run(question_input) -> RAGRunResult`
+  - `AgenticRAGPipeline`: `__init__(retriever, llm, max_rounds=3, max_sub_questions=3, k=5, max_llm_calls=10)`, `run(question_input) -> RAGRunResult`
 - **Invariants:** Maximum 3 retrieval rounds total (initial round + at most 2 targeted retries). Terminates predictably.
 
 ---
@@ -169,6 +169,9 @@ This document provides the complete public contract specifications for all modul
   - `f1_score(prediction: str, ground_truth: str) -> tuple[float, float, float]`
   - `supporting_fact_metrics(retrieved_passages, gold_supporting_facts) -> dict[str, float]`
   - `calculate_efficiency_metrics(run_results) -> dict[str, Any]`
+- **Supporting evidence granularity:** Article-level. Supporting-fact sentence annotations are collapsed to unique titles because each retrieved HotpotQA `Passage` represents an article. Passage IDs are resolved through the optional `passage_metadata_map`; callers may also pass `Passage` objects or article titles directly.
+- **Paired comparison:** `compare_paired_runs(standard_results, agentic_results, examples)` requires exact one-to-one ID alignment across both systems and benchmark examples, rejects duplicates, scores each answer against its best-matching gold answer, and labels outcomes by F1 delta. It uses all passage IDs present in retrieval traces for supporting-evidence metrics (falling back to `source_passage_ids` for traces without retrieval entries). It returns `paired_records` and descriptive `summary`; significance tests remain in M16.
+- **Efficiency reporting:** Totals and means are accompanied by measured/missing run counts. Unknown latency and token values remain `None` rather than being presented as zero.
 
 ---
 
@@ -176,10 +179,14 @@ This document provides the complete public contract specifications for all modul
 
 - **Purpose:** Runs paired experiments on identical samples and persists traces to JSONL and CSV.
 - **Public Functions:**
-  - `run_experiment(config, systems, examples) -> ExperimentSummary`
+  - `run_experiment(config, systems=None, examples=None, *, pipeline_overrides=None) -> ExperimentSummary`
   - `write_jsonl(path, records)`
   - `read_jsonl(path) -> list[dict]`
   - `write_csv(path, rows, fieldnames)`
+- **Sample contract:** Uses `dataset.sample_limit` and `dataset.sample_seed`, selecting once from unique example IDs and rejecting an undersized source pool rather than silently running fewer questions. Both systems receive each selected example's `QuestionInput`, never its evaluation annotations.
+- **Artifacts:** Each run creates a unique directory under `experiment.results_dir` containing `manifest.json`, `per_example_results.jsonl`, and `summary.csv`; paired runs also write `paired_comparison.csv`. The manifest records exact sample IDs, effective config (excluding credentials), model/provider and generation settings, embedding model, prompt-source fingerprints, and a candidate-passage-pool fingerprint.
+- **Failure safety:** Result files use atomic replacement; duplicate `(example_id, system_name)` records are rejected. The runner does not overwrite or resume an existing run directory, and per-example pipeline exceptions are persisted as failed records while remaining examples continue.
+- **Dependency injection:** `pipeline_overrides` can supply fake/test pipelines to `run_experiment`; production construction shares one retriever, embedding cache, and Groq client between selected systems.
 
 ---
 
@@ -187,9 +194,12 @@ This document provides the complete public contract specifications for all modul
 
 - **Purpose:** Computes paired statistical significance and generates publication figures.
 - **Public Functions:**
-  - `paired_bootstrap_ci(standard_scores, agentic_scores, num_bootstrap=1000, seed=42) -> dict`
+  - `paired_bootstrap_ci(standard_scores, agentic_scores, num_bootstrap=1000, seed=42, confidence_level=0.95) -> dict`
   - `mcnemar_test(standard_correct, agentic_correct) -> dict`
   - `compare_paired_runs(standard_results, agentic_results, examples) -> dict`
   - `generate_answer_quality_plot(summary_data, output_path)`
   - `generate_efficiency_plot(summary_data, output_path)`
   - `generate_per_question_outcomes_plot(comparison_data, output_path)`
+- **Statistical methods:** Bootstrap samples are paired by example index; interval endpoints are percentile quantiles with linear interpolation. The bootstrap tail probability is a two-sided centered-bootstrap approximation. McNemar reports the continuity-corrected statistic and exact two-sided binomial p-value over discordant pairs.
+- **Saved-run report:** `evaluate_saved_experiment(experiment_dir)` reads the M15 manifest, JSONL, summary CSV, and paired CSV; validates exact paired coverage against the persisted sample; and writes `answer_quality.png`, `efficiency.png`, `per_question_outcomes.png`, `statistical_analysis.json`, and `report.md`. It does not call an LLM or reload data/models.
+- **Experiment selection:** `find_experiment_directory(results_dir, dataset_name, split, experiment_id)` rejects ambiguous results-root selection rather than silently analyzing an arbitrary run.

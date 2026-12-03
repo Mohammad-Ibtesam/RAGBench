@@ -71,7 +71,7 @@ class StandardRAGConfig:
 class AgenticRAGConfig:
     top_k: int = 5
     max_rounds: int = 3
-    max_sub_questions: int = 6
+    max_sub_questions: int = 3
     max_llm_calls: int = 10
 
 
@@ -124,6 +124,10 @@ def validate_config(config: AppConfig) -> None:
     if config.dataset.sample_limit <= 0:
         raise ValueError(
             f"dataset.sample_limit must be positive, got {config.dataset.sample_limit}"
+        )
+    if config.retrieval.batch_size <= 0:
+        raise ValueError(
+            f"retrieval.batch_size must be positive, got {config.retrieval.batch_size}"
         )
     if config.standard_rag.top_k <= 0:
         raise ValueError(
@@ -223,7 +227,7 @@ def load_config(path: str | Path | None = None) -> AppConfig:
     agentic_rag = AgenticRAGConfig(
         top_k=int(agent_data.get("top_k", 5)),
         max_rounds=int(agent_data.get("max_rounds", 3)),
-        max_sub_questions=int(agent_data.get("max_sub_questions", 6)),
+        max_sub_questions=int(agent_data.get("max_sub_questions", 3)),
         max_llm_calls=int(agent_data.get("max_llm_calls", 10)),
     )
 

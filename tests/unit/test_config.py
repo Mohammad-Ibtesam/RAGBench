@@ -26,6 +26,7 @@ def test_valid_default_config_loads() -> None:
     assert config.standard_rag.top_k == 5
     assert config.agentic_rag.top_k == 5
     assert config.agentic_rag.max_rounds == 3
+    assert config.agentic_rag.max_sub_questions == 3
     assert config.llm.model == "openai/gpt-oss-120b"
     assert config.llm.temperature == 0.0
 
@@ -39,8 +40,13 @@ def test_invalid_numeric_settings_raise_actionable_errors() -> None:
     with pytest.raises(ValueError, match="experiment.sample_size must be positive"):
         validate_config(config)
 
-    # Invalid max_rounds
     config.experiment.sample_size = 250
+    config.retrieval.batch_size = 0
+    with pytest.raises(ValueError, match="retrieval.batch_size must be positive"):
+        validate_config(config)
+
+    # Invalid max_rounds
+    config.retrieval.batch_size = 32
     config.agentic_rag.max_rounds = 0
     with pytest.raises(ValueError, match="agentic_rag.max_rounds must be at least 1"):
         validate_config(config)

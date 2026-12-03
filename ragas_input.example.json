@@ -1,0 +1,19 @@
+[
+  {
+    "user_input": "What is the refund window?",
+    "reference": "Refunds are allowed within 30 days of purchase.",
+    "standard": {
+      "retrieved_contexts": [
+        "Customers can request a full refund within 30 days of purchase."
+      ],
+      "response": "You have 30 days from purchase to get a full refund."
+    },
+    "agentic": {
+      "retrieved_contexts": [
+        "Customers can request a full refund within 30 days of purchase.",
+        "Refund requests must be submitted with proof of purchase."
+      ],
+      "response": "Customers may request a refund within 30 days of purchase."
+    }
+  }
+]

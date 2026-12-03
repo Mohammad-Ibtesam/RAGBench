@@ -12,10 +12,12 @@ Provides CLI subcommands:
 from __future__ import annotations
 
 import argparse
+import hashlib
+import os
 import sys
 from pathlib import Path
 
-from rag_benchmark.config import load_config, validate_config
+from rag_benchmark.config import load_config, scrub_secrets, validate_config
 
 
 def create_parser() -> argparse.ArgumentParser:
@@ -68,6 +70,12 @@ def create_parser() -> argparse.ArgumentParser:
     eval_parser.add_argument("--dataset", type=str, default="hotpotqa")
     eval_parser.add_argument("--split", type=str, default="dev")
     eval_parser.add_argument("--results-dir", type=str, default="results")
+    eval_parser.add_argument(
+        "--experiment-id",
+        type=str,
+        default=None,
+        help="Experiment ID when results-dir contains multiple matching runs",
+    )
 
     return parser
 
@@ -94,6 +102,146 @@ def handle_validate(config_path: str) -> int:
         return 1
 
 
+def _handle_run_experiment(
+    *,
+    config_path: str,
+    systems: list[str],
+    dataset: str,
+    split: str,
+    limit: int,
+    seed: int,
+) -> int:
+    """Apply command-line overrides and execute an experiment."""
+    config = None
+    try:
+        config = load_config(config_path)
+        config.dataset.name = dataset
+        config.dataset.split = split
+        config.dataset.sample_limit = limit
+        config.dataset.sample_seed = seed
+        config.experiment.sample_size = limit
+        config.experiment.seed = seed
+        from rag_benchmark.experiments.runner import run_experiment
+
+        summary = run_experiment(config, systems=systems)
+    except Exception as exc:
+        secret = config.llm.api_key if config is not None else os.environ.get("GROQ_API_KEY")
+        message = scrub_secrets(str(exc), secret)
+        print(f"Experiment failed: {message}", file=sys.stderr)
+        return 1
+
+    print(f"Experiment completed: {summary.experiment_id}")
+    print(f"  Examples: {summary.sample_size}")
+    print(f"  Model: {summary.model_id}")
+    print(f"  Artifacts: {summary.artifacts['run_directory']}")
+    if summary.paired_comparison_summary:
+        paired = summary.paired_comparison_summary
+        print(
+            "  Paired outcomes: "
+            f"{paired['wins']} wins, {paired['ties']} ties, "
+            f"{paired['regressions']} regressions"
+        )
+    return 0
+
+
+def _handle_prepare_passages(
+    *,
+    config_path: str,
+    dataset: str,
+    split: str,
+    limit: int,
+    seed: int,
+) -> int:
+    """Precompute selected HotpotQA passage embeddings into the shared cache."""
+    config = None
+    try:
+        config = load_config(config_path)
+        config.dataset.name = dataset
+        config.dataset.split = split
+        config.dataset.sample_limit = limit
+        config.dataset.sample_seed = seed
+        validate_config(config)
+
+        if dataset != "hotpotqa":
+            raise ValueError(
+                f"Unsupported dataset {dataset!r}; passage preparation currently "
+                "supports HotpotQA."
+            )
+
+        from rag_benchmark.ingestion.hotpotqa import load_hotpotqa, select_sample
+        from rag_benchmark.retrieval.cache import (
+            EmbeddingCache,
+            load_cache,
+            save_cache,
+        )
+        from rag_benchmark.retrieval.embeddings import (
+            SentenceTransformerEmbeddingModel,
+        )
+
+        source_examples = load_hotpotqa(config.dataset.file_path, split=split)
+        if len(source_examples) < limit:
+            raise ValueError(
+                f"Requested {limit} examples, but only {len(source_examples)} "
+                f"are available in {dataset}:{split}."
+            )
+        selected_examples = select_sample(source_examples, limit=limit, seed=seed)
+
+        embedding_model = SentenceTransformerEmbeddingModel(
+            model_id=config.retrieval.embedding_model_id,
+            device=config.retrieval.device,
+            batch_size=config.retrieval.batch_size,
+        )
+        cache_path = Path(config.retrieval.cache_dir) / "embedding_cache.json"
+        if cache_path.exists():
+            cache = load_cache(cache_path)
+            if cache.model_id != embedding_model.model_id:
+                cache = EmbeddingCache(model_id=embedding_model.model_id)
+        else:
+            cache = EmbeddingCache(model_id=embedding_model.model_id)
+
+        passages_by_id = {}
+        for example in selected_examples:
+            for passage in example.passages:
+                previous = passages_by_id.get(passage.passage_id)
+                if previous is not None and previous.text != passage.text:
+                    raise ValueError(
+                        f"Passage ID {passage.passage_id!r} maps to different text."
+                    )
+                passages_by_id[passage.passage_id] = passage
+
+        missing: list[tuple[str, str, str]] = []
+        for passage_id, passage in passages_by_id.items():
+            text_hash = hashlib.sha256(passage.text.encode("utf-8")).hexdigest()
+            if cache.get(passage_id, text_hash) is None:
+                missing.append((passage_id, text_hash, passage.text))
+
+        if missing:
+            vectors = embedding_model.embed_documents(
+                [text for _, _, text in missing]
+            )
+            if len(vectors) != len(missing):
+                raise ValueError(
+                    f"Embedding model returned {len(vectors)} vectors for "
+                    f"{len(missing)} passages."
+                )
+            for (passage_id, text_hash, _), vector in zip(missing, vectors):
+                cache.put(passage_id, text_hash, vector)
+
+        save_cache(cache_path, cache)
+    except Exception as exc:
+        secret = config.llm.api_key if config is not None else os.environ.get("GROQ_API_KEY")
+        message = scrub_secrets(str(exc), secret)
+        print(f"Passage preparation failed: {message}", file=sys.stderr)
+        return 1
+
+    print(f"Passage preparation complete for {dataset}:{split}")
+    print(f"  Examples: {len(selected_examples)} (seed={seed})")
+    print(f"  Unique passages: {len(passages_by_id)}")
+    print(f"  Newly embedded: {len(missing)}")
+    print(f"  Cache: {cache_path}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = create_parser()
     args = parser.parse_args(argv)
@@ -102,23 +250,56 @@ def main(argv: list[str] | None = None) -> int:
         return handle_validate(args.config)
 
     elif args.command == "prepare-passages":
-        print(f"Preparing passages for {args.dataset}:{args.split} (limit={args.limit}, seed={args.seed})...")
-        print("Note: Passage preparation will be executed in Milestone 4.")
-        return 0
+        return _handle_prepare_passages(
+            config_path=args.config,
+            dataset=args.dataset,
+            split=args.split,
+            limit=args.limit,
+            seed=args.seed,
+        )
 
     elif args.command == "run":
-        print(f"Running system '{args.system}' on {args.dataset}:{args.split} (limit={args.limit})...")
-        print("Note: Execution will be available upon Milestone 7/13 completion.")
-        return 0
+        return _handle_run_experiment(
+            config_path=args.config,
+            systems=[args.system],
+            dataset=args.dataset,
+            split=args.split,
+            limit=args.limit,
+            seed=args.seed,
+        )
 
     elif args.command == "run-paired":
-        print(f"Running paired benchmark on {args.dataset}:{args.split} (limit={args.limit}, seed={args.seed})...")
-        print("Note: Paired experiment runner will be executed in Milestone 15.")
-        return 0
+        return _handle_run_experiment(
+            config_path=args.config,
+            systems=["standard", "agentic"],
+            dataset=args.dataset,
+            split=args.split,
+            limit=args.limit,
+            seed=args.seed,
+        )
 
     elif args.command == "evaluate":
-        print(f"Evaluating results in {args.results_dir} for {args.dataset}:{args.split}...")
-        print("Note: Evaluation and report generation will be executed in Milestone 16.")
+        try:
+            from rag_benchmark.evaluation.report import (
+                evaluate_saved_experiment,
+                find_experiment_directory,
+            )
+
+            experiment_dir = find_experiment_directory(
+                args.results_dir,
+                dataset_name=args.dataset,
+                split=args.split,
+                experiment_id=args.experiment_id,
+            )
+            result = evaluate_saved_experiment(experiment_dir)
+        except Exception as exc:
+            print(f"Evaluation failed: {exc}", file=sys.stderr)
+            return 1
+        print(f"Evaluation complete: {result['experiment_id']}")
+        print(f"  Report: {result['report']}")
+        for plot_path in result["plots"].values():
+            print(f"  Plot: {plot_path}")
+        print(f"  Failed example/system records: {result['error_count']}")
         return 0
 
     return 0
