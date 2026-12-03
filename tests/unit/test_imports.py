@@ -20,7 +20,7 @@ MODULE_PATHS = [
     "rag_benchmark.llm",
     "rag_benchmark.llm.base",
     "rag_benchmark.llm.fake",
-    "rag_benchmark.llm.groq_client",
+    "rag_benchmark.llm.ollama_client",
     "rag_benchmark.standard_rag",
     "rag_benchmark.standard_rag.prompts",
     "rag_benchmark.standard_rag.pipeline",

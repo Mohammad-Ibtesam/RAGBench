@@ -71,7 +71,6 @@ def _config(results_dir: Path, limit: int = 3) -> AppConfig:
     config.experiment.results_dir = str(results_dir)
     config.dataset.sample_limit = limit
     config.dataset.sample_seed = 13
-    config.llm.api_key = "private-test-key"
     return config
 
 
@@ -101,13 +100,11 @@ def test_run_experiment_writes_paired_reproducible_artifacts(tmp_path: Path) -> 
     assert len(summary.sample_example_ids) == 3
     assert standard.calls == agentic.calls == summary.sample_example_ids
     assert summary.sample_seed == 13
-    assert summary.model_id == "openai/gpt-oss-120b"
+    assert summary.model_id == "gemma4:12b"
     assert len(records) == 6
     assert len({(record["example_id"], record["system_name"]) for record in records}) == 6
     assert all(record["passage_pool_fingerprint"] for record in records)
-    assert all(record["provider"] == "groq" for record in records)
-    assert all("private-test-key" not in json.dumps(record) for record in records)
-    assert "private-test-key" not in json.dumps(manifest)
+    assert all(record["provider"] == "ollama" for record in records)
     assert manifest["status"] == "complete"
     assert manifest["sample"]["example_ids"] == summary.sample_example_ids
     assert manifest["passage_pool_fingerprint"]

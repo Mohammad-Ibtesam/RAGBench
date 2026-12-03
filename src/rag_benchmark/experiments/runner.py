@@ -36,21 +36,6 @@ class _Pipeline(Protocol):
     def run(self, question_input: Any) -> RAGRunResult: ...
 
 
-def _redact(value: Any, secret: str | None) -> Any:
-    if isinstance(value, str):
-        return value.replace(secret, "[REDACTED]") if secret else value
-    if isinstance(value, list):
-        return [_redact(item, secret) for item in value]
-    if isinstance(value, tuple):
-        return [_redact(item, secret) for item in value]
-    if isinstance(value, dict):
-        return {
-            str(_redact(key, secret)): _redact(item, secret)
-            for key, item in value.items()
-        }
-    return value
-
-
 def _passage_pool_fingerprint(examples: list[BenchmarkExample]) -> str:
     pool = [
         {
@@ -81,13 +66,11 @@ def _source_fingerprint(module: Any) -> str:
 
 
 def _safe_config(config: AppConfig) -> dict[str, Any]:
-    snapshot = asdict(config)
-    snapshot.get("llm", {}).pop("api_key", None)
-    return snapshot
+    return asdict(config)
 
 
 def _effective_model_id(config: AppConfig) -> str:
-    return os.environ.get("GROQ_MODEL", config.llm.model)
+    return os.environ.get("OLLAMA_MODEL", config.llm.model)
 
 
 def _safe_path_component(value: str) -> str:
@@ -105,14 +88,14 @@ def _build_pipelines(
     if not missing:
         return pipelines, None
 
-    if config.llm.provider != "groq":
+    if config.llm.provider != "ollama":
         raise ValueError(
             f"Unsupported generation provider {config.llm.provider!r}; "
-            "production pipelines currently require 'groq'."
+            "production pipelines currently require 'ollama'."
         )
 
     from rag_benchmark.agentic_rag.orchestrator import AgenticRAGPipeline
-    from rag_benchmark.llm.groq_client import GroqClient
+    from rag_benchmark.llm.ollama_client import OllamaClient
     from rag_benchmark.retrieval.cache import EmbeddingCache, load_cache
     from rag_benchmark.retrieval.embeddings import SentenceTransformerEmbeddingModel
     from rag_benchmark.retrieval.retriever import DenseRetriever
@@ -131,9 +114,9 @@ def _build_pipelines(
     else:
         cache = EmbeddingCache(model_id=embedding_model.model_id)
     retriever = DenseRetriever(embedding_model=embedding_model, cache=cache)
-    llm = GroqClient(
-        api_key=config.llm.api_key,
+    llm = OllamaClient(
         model=_effective_model_id(config),
+        base_url=config.llm.base_url,
         temperature=config.llm.temperature,
         max_retries=config.llm.max_retries,
         timeout_seconds=config.llm.timeout_seconds,
@@ -170,7 +153,6 @@ def _run_record(
     embedding_model_id: str,
     passage_pool_fingerprint: str,
     generation_parameters: dict[str, Any],
-    secret: str | None,
 ) -> dict[str, Any]:
     record = {
         "experiment_id": experiment_id,
@@ -191,7 +173,7 @@ def _run_record(
         "metrics": result.metrics,
         "error": result.error,
     }
-    return _redact(record, secret)
+    return record
 
 
 def _system_summary(
@@ -340,8 +322,7 @@ def run_experiment(
     prompt_versions["standard"] = _source_fingerprint(standard_prompts)
     prompt_versions["agentic"] = _source_fingerprint(agentic_prompts)
 
-    secret = config.llm.api_key or os.environ.get("GROQ_API_KEY")
-    config_snapshot = _redact(_safe_config(config), secret)
+    config_snapshot = _safe_config(config)
     manifest_path = run_directory / "manifest.json"
     manifest: dict[str, Any] = {
         "experiment_id": experiment_id,
@@ -409,7 +390,6 @@ def run_experiment(
                     embedding_model_id=embedding_model_id,
                     passage_pool_fingerprint=pool_fingerprint,
                     generation_parameters={"temperature": config.llm.temperature},
-                    secret=secret,
                 )
             )
 
@@ -460,7 +440,7 @@ def run_experiment(
             },
         }
     )
-    _write_manifest(manifest_path, _redact(manifest, secret))
+    _write_manifest(manifest_path, manifest)
 
     return ExperimentSummary(
         experiment_id=experiment_id,

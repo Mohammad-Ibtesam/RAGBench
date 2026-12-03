@@ -22,8 +22,9 @@ retrieval:
   device: "cpu"
 
 llm:
-  provider: "groq"
-  model: "openai/gpt-oss-120b"
+  provider: "ollama"
+  model: "gemma4:12b"
+  base_url: "http://localhost:11434"
   temperature: 0.0
   max_retries: 3
   timeout_seconds: 60.0

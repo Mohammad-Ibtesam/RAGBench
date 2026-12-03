@@ -43,19 +43,17 @@ class RetrievalConfig:
 
 @dataclass
 class LLMConfig:
-    provider: str = "groq"
-    model: str = "openai/gpt-oss-120b"
-    api_key: str | None = None
+    provider: str = "ollama"
+    model: str = "gemma4:12b"
+    base_url: str = "http://localhost:11434"
     temperature: float = 0.0
     max_retries: int = 3
     timeout_seconds: float = 60.0
 
     def __repr__(self) -> str:
-        # Prevent secret leakage in representations and logs
-        masked_key = "***" if self.api_key else None
         return (
             f"LLMConfig(provider={self.provider!r}, model={self.model!r}, "
-            f"api_key={masked_key!r}, temperature={self.temperature}, "
+            f"base_url={self.base_url!r}, temperature={self.temperature}, "
             f"max_retries={self.max_retries}, timeout_seconds={self.timeout_seconds})"
         )
 
@@ -208,9 +206,9 @@ def load_config(path: str | Path | None = None) -> AppConfig:
 
     llm_data = raw_data.get("llm", {})
     llm = LLMConfig(
-        provider=llm_data.get("provider", "groq"),
-        model=llm_data.get("model", "openai/gpt-oss-120b"),
-        api_key=llm_data.get("api_key"),
+        provider=llm_data.get("provider", "ollama"),
+        model=llm_data.get("model", "gemma4:12b"),
+        base_url=llm_data.get("base_url", "http://localhost:11434"),
         temperature=float(llm_data.get("temperature", 0.0)),
         max_retries=int(llm_data.get("max_retries", 3)),
         timeout_seconds=float(llm_data.get("timeout_seconds", 60.0)),
@@ -242,10 +240,10 @@ def load_config(path: str | Path | None = None) -> AppConfig:
     )
 
     # Apply environment variable overrides
-    if "GROQ_API_KEY" in os.environ:
-        llm.api_key = os.environ["GROQ_API_KEY"]
-    if "GROQ_MODEL" in os.environ:
-        llm.model = os.environ["GRO_MODEL"] if "GRO_MODEL" in os.environ else os.environ["GROQ_MODEL"]
+    if "OLLAMA_MODEL" in os.environ:
+        llm.model = os.environ["OLLAMA_MODEL"]
+    if "OLLAMA_BASE_URL" in os.environ:
+        llm.base_url = os.environ["OLLAMA_BASE_URL"]
     if "HOTPOTQA_DEV_PATH" in os.environ:
         dataset.file_path = os.environ["HOTPOTQA_DEV_PATH"]
     if "EMBEDDING_CACHE_DIR" in os.environ:

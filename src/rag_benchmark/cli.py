@@ -13,11 +13,10 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import os
 import sys
 from pathlib import Path
 
-from rag_benchmark.config import load_config, scrub_secrets, validate_config
+from rag_benchmark.config import load_config, validate_config
 
 
 def create_parser() -> argparse.ArgumentParser:
@@ -95,7 +94,9 @@ def handle_validate(config_path: str) -> int:
         else:
             print(f"  Dataset file not found at {ds_file}. (Use test fixture for offline testing)")
         print(f"  Embedding model: {cfg.retrieval.embedding_model_id}")
-        print(f"  Groq model: {cfg.llm.model}")
+        print(f"  LLM provider: {cfg.llm.provider}")
+        print(f"  Ollama model: {cfg.llm.model}")
+        print(f"  Ollama URL: {cfg.llm.base_url}")
         return 0
     except Exception as exc:
         print(f"Configuration error: {exc}", file=sys.stderr)
@@ -112,7 +113,6 @@ def _handle_run_experiment(
     seed: int,
 ) -> int:
     """Apply command-line overrides and execute an experiment."""
-    config = None
     try:
         config = load_config(config_path)
         config.dataset.name = dataset
@@ -125,9 +125,7 @@ def _handle_run_experiment(
 
         summary = run_experiment(config, systems=systems)
     except Exception as exc:
-        secret = config.llm.api_key if config is not None else os.environ.get("GROQ_API_KEY")
-        message = scrub_secrets(str(exc), secret)
-        print(f"Experiment failed: {message}", file=sys.stderr)
+        print(f"Experiment failed: {exc}", file=sys.stderr)
         return 1
 
     print(f"Experiment completed: {summary.experiment_id}")
@@ -153,7 +151,6 @@ def _handle_prepare_passages(
     seed: int,
 ) -> int:
     """Precompute selected HotpotQA passage embeddings into the shared cache."""
-    config = None
     try:
         config = load_config(config_path)
         config.dataset.name = dataset
@@ -229,9 +226,7 @@ def _handle_prepare_passages(
 
         save_cache(cache_path, cache)
     except Exception as exc:
-        secret = config.llm.api_key if config is not None else os.environ.get("GROQ_API_KEY")
-        message = scrub_secrets(str(exc), secret)
-        print(f"Passage preparation failed: {message}", file=sys.stderr)
+        print(f"Passage preparation failed: {exc}", file=sys.stderr)
         return 1
 
     print(f"Passage preparation complete for {dataset}:{split}")

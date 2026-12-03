@@ -107,7 +107,7 @@ def test_standard_rag_empty_retrieval_behavior() -> None:
 def test_standard_rag_provider_failure_returns_error_result() -> None:
     class _FailingLLM(FakeLLMClient):
         def generate(self, messages, *, temperature=0.0, response_schema=None):
-            raise LLMError("Groq API unavailable")
+            raise LLMError("Ollama service unavailable")
 
     q_input = QuestionInput(
         example_id="ex-err",
@@ -117,7 +117,7 @@ def test_standard_rag_provider_failure_returns_error_result() -> None:
     pipeline = StandardRAGPipeline(retriever=FakeRetriever(), llm=_FailingLLM())
     result = pipeline.run(q_input)
 
-    assert result.error == "Groq API unavailable"
+    assert result.error == "Ollama service unavailable"
     assert result.answer == ""
     assert result.source_passage_ids == []
     assert result.metrics["retrieval_calls"] == 1
