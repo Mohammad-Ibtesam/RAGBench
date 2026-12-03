@@ -27,7 +27,9 @@ def test_valid_default_config_loads() -> None:
     assert config.agentic_rag.top_k == 5
     assert config.agentic_rag.max_rounds == 3
     assert config.agentic_rag.max_sub_questions == 3
-    assert config.llm.model == "openai/gpt-oss-120b"
+    assert config.llm.provider == "ollama"
+    assert config.llm.model == "gemma4:12b"
+    assert config.llm.base_url == "http://localhost:11434"
     assert config.llm.temperature == 0.0
 
 
@@ -61,33 +63,24 @@ def test_invalid_numeric_settings_raise_actionable_errors() -> None:
 @pytest.mark.unit
 def test_environment_variable_overrides() -> None:
     env_vars = {
-        "GROQ_API_KEY": "gsk_test_override_key_999",
-        "GROQ_MODEL": "openai/gpt-oss-120b-override",
+        "OLLAMA_MODEL": "gemma4:12b-override",
+        "OLLAMA_BASE_URL": "http://localhost:11435",
         "HOTPOTQA_DEV_PATH": "data/custom_hotpot.json",
         "EMBEDDING_CACHE_DIR": "data/custom_cache",
         "RESULTS_DIR": "custom_results",
     }
     with patch.dict(os.environ, env_vars):
         config = load_config("configs/default.yaml")
-        assert config.llm.api_key == "gsk_test_override_key_999"
-        assert config.llm.model == "openai/gpt-oss-120b-override"
+        assert config.llm.model == "gemma4:12b-override"
+        assert config.llm.base_url == "http://localhost:11435"
         assert config.dataset.file_path == "data/custom_hotpot.json"
         assert config.retrieval.cache_dir == "data/custom_cache"
         assert config.experiment.results_dir == "custom_results"
 
 
 @pytest.mark.unit
-def test_secret_scrubbing_and_repr_protection() -> None:
-    secret_key = "gsk_super_secret_token_12345"
-    with patch.dict(os.environ, {"GROQ_API_KEY": secret_key}):
-        config = load_config("configs/default.yaml")
-        # Repr of LLMConfig and AppConfig must mask secret
-        repr_str = repr(config)
-        assert secret_key not in repr_str
-        assert "***" in repr_str
-
-        # scrub_secrets helper
-        err_msg = f"Failed with {secret_key} on host"
-        clean_msg = scrub_secrets(err_msg, secret_key)
-        assert secret_key not in clean_msg
-        assert "[REDACTED]" in clean_msg
+def test_secret_scrubbing_helper() -> None:
+    secret = "local-test-secret"
+    clean_msg = scrub_secrets(f"Failed with {secret} on host", secret)
+    assert secret not in clean_msg
+    assert "[REDACTED]" in clean_msg

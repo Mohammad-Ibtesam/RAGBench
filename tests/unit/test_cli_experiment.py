@@ -20,7 +20,7 @@ def _summary() -> ExperimentSummary:
         split="dev",
         sample_size=5,
         sample_seed=19,
-        model_id="openai/gpt-oss-120b",
+        model_id="gemma4:12b",
         embedding_model_id="sentence-transformers/all-MiniLM-L6-v2",
         sample_example_ids=[f"e{i}" for i in range(5)],
         standard_metrics_summary={},
@@ -77,26 +77,24 @@ def test_run_paired_cli_applies_sample_overrides_and_calls_runner(
 
 
 @pytest.mark.unit
-def test_run_cli_failure_redacts_api_key(
+def test_run_cli_failure_displays_ollama_error(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     config = AppConfig()
-    config.llm.api_key = "private-cli-key"
     monkeypatch.setattr(cli, "load_config", lambda _path: config)
 
     from rag_benchmark.experiments import runner
 
     def fail_run(*_args: Any, **_kwargs: Any) -> ExperimentSummary:
-        raise RuntimeError("request failed with private-cli-key")
+        raise RuntimeError("Could not connect to Ollama at http://localhost:11434.")
 
     monkeypatch.setattr(runner, "run_experiment", fail_run)
     exit_code = cli.main(["run", "--system", "standard"])
 
     output = capsys.readouterr().err
     assert exit_code == 1
-    assert "private-cli-key" not in output
-    assert "[REDACTED]" in output
+    assert "Could not connect to Ollama" in output
 
 
 @pytest.mark.unit

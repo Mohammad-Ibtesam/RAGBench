@@ -1,10 +1,4 @@
-"""Standalone RAGAS evaluation of one JSON dataset.
-
-Install with ``.venv/bin/python -m pip install -r ragas-requirements.txt``,
-then run ``.venv/bin/python run_ragas_evaluation.py path/to/standard_ragas.json``.
-The evaluation uses Groq for its LLM and loads the sentence-transformer
-embedding model locally.
-"""
+"""Standalone RAGAS evaluation of one JSON dataset using local Ollama."""
 
 import argparse
 import json
@@ -59,7 +53,7 @@ def load_dataset(path: Path) -> list[dict[str, Any]]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Evaluate a RAGAS JSON dataset using Groq and local embeddings."
+        description="Evaluate a RAGAS JSON dataset using Ollama and local embeddings."
     )
     parser.add_argument(
         "dataset",
@@ -69,20 +63,18 @@ def main() -> None:
     args = parser.parse_args()
 
     load_dotenv()
-    api_key = os.getenv("GROQ_API_KEY")
-    if not api_key:
-        raise SystemExit(
-            "GROQ_API_KEY is required. Set it in the environment or a local .env file."
-        )
 
     dataset = EvaluationDataset.from_list(load_dataset(args.dataset))
 
+    ollama_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
+    if not ollama_url.endswith("/v1"):
+        ollama_url += "/v1"
     evaluator_llm = llm_factory(
-        os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"),
+        os.getenv("OLLAMA_MODEL", "gemma4:12b"),
         provider="openai",
         client=AsyncOpenAI(
-            api_key=api_key,
-            base_url="https://api.groq.com/openai/v1",
+            api_key="ollama",
+            base_url=ollama_url,
         ),
     )
     evaluator_embeddings = HuggingFaceEmbeddings(

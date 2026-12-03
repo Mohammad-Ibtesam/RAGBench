@@ -6,7 +6,7 @@ import pytest
 
 from rag_benchmark.llm.base import LLMClient
 from rag_benchmark.llm.fake import FakeLLMClient
-from rag_benchmark.llm.groq_client import GroqClient
+from rag_benchmark.llm.ollama_client import OllamaClient
 from rag_benchmark.retrieval.embeddings import EmbeddingModel, FakeEmbeddingModel
 from rag_benchmark.retrieval.retriever import DenseRetriever, FakeRetriever, Retriever
 
@@ -39,5 +39,5 @@ def test_llm_client_protocol_conformance() -> None:
     fake_llm = FakeLLMClient()
     assert isinstance(fake_llm, LLMClient)
 
-    groq_client = GroqClient(api_key="gsk_dummy_test_key")
-    assert isinstance(groq_client, LLMClient)
+    ollama_client = OllamaClient()
+    assert isinstance(ollama_client, LLMClient)
